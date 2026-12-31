@@ -37,7 +37,7 @@ export const SECTIONS_INBOX: ReadonlyArray<{
 }> = [
   { id: "toi", titre: msg({ context: "sidebar section" })`Needs you` },
   { id: "termine", titre: msg({ context: "sidebar section" })`Done` },
-  { id: "recents", titre: msg({ context: "sidebar section" })`Already read` },
+  { id: "recents", titre: msg({ context: "sidebar section" })`Recent` },
 ];
 
 /** Range les fils par urgence. Un groupe reste entier, à la place de son fil le plus urgent. */
