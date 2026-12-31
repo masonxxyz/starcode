@@ -7,9 +7,13 @@ import {
   type ThreadDetailsItemId,
 } from "../components/chat/threadDetailsItems";
 
-const FOLDERS = { boringSidebarEnabled: true, boringSidebarMultilineRows: false } as const;
+const SWITCHES = {
+  boringSidebarEnabled: true,
+  boringSidebarMultilineRows: false,
+  persistComposerContextStrip: true,
+} as const;
 
-// The composer already names the branch and the worktree.
+// The row under the composer already names the branch and the worktree.
 const DETAILS = {
   machineLoad: true,
   context: true,
@@ -24,6 +28,7 @@ type LayoutSettings = Pick<
   ClientSettings,
   | "boringSidebarEnabled"
   | "boringSidebarMultilineRows"
+  | "persistComposerContextStrip"
   | "threadDetailsItems"
   | "threadDetailsUsageEnabled"
 >;
@@ -32,6 +37,8 @@ type LayoutSettings = Pick<
 export const PreviousLayout = Schema.Struct({
   boringSidebarEnabled: Schema.Boolean,
   boringSidebarMultilineRows: Schema.Boolean,
+  /** Missing in what was stored before the layout set it. */
+  persistComposerContextStrip: Schema.optionalKey(Schema.Boolean),
   threadDetailsItems: Schema.Record(Schema.String, Schema.NullOr(Schema.Boolean)),
 });
 export type PreviousLayout = typeof PreviousLayout.Type;
@@ -39,8 +46,9 @@ export type PreviousLayout = typeof PreviousLayout.Type;
 export function usesStarcodeLayout(settings: LayoutSettings): boolean {
   const shown = resolveThreadDetailsVisibility(settings);
   return (
-    settings.boringSidebarEnabled === FOLDERS.boringSidebarEnabled &&
-    settings.boringSidebarMultilineRows === FOLDERS.boringSidebarMultilineRows &&
+    settings.boringSidebarEnabled === SWITCHES.boringSidebarEnabled &&
+    settings.boringSidebarMultilineRows === SWITCHES.boringSidebarMultilineRows &&
+    settings.persistComposerContextStrip === SWITCHES.persistComposerContextStrip &&
     Object.entries(DETAILS).every(([id, value]) => shown[id as ThreadDetailsItemId] === value)
   );
 }
@@ -49,6 +57,7 @@ export function rememberLayout(settings: LayoutSettings): PreviousLayout {
   return {
     boringSidebarEnabled: settings.boringSidebarEnabled,
     boringSidebarMultilineRows: settings.boringSidebarMultilineRows,
+    persistComposerContextStrip: settings.persistComposerContextStrip,
     threadDetailsItems: Record.map(DETAILS, (_, id) => settings.threadDetailsItems[id] ?? null),
   };
 }
@@ -56,7 +65,7 @@ export function rememberLayout(settings: LayoutSettings): PreviousLayout {
 export function withStarcodeLayout<Settings extends LayoutSettings>(settings: Settings): Settings {
   return {
     ...settings,
-    ...FOLDERS,
+    ...SWITCHES,
     threadDetailsItems: { ...settings.threadDetailsItems, ...DETAILS },
   };
 }
@@ -73,12 +82,13 @@ export function withoutStarcodeLayout<Settings extends LayoutSettings>(
     if (before === null) delete items[id];
     else items[id] = before;
   }
-  const back = <Key extends keyof typeof FOLDERS>(key: Key) =>
-    settings[key] === FOLDERS[key] ? previous[key] : settings[key];
+  const back = (key: keyof typeof SWITCHES) =>
+    settings[key] === SWITCHES[key] ? (previous[key] ?? settings[key]) : settings[key];
   return {
     ...settings,
     boringSidebarEnabled: back("boringSidebarEnabled"),
     boringSidebarMultilineRows: back("boringSidebarMultilineRows"),
+    persistComposerContextStrip: back("persistComposerContextStrip"),
     threadDetailsItems: items,
   };
 }

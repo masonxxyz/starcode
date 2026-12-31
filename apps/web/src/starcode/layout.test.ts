@@ -16,13 +16,15 @@ const settings = {
 };
 
 describe("Starcode's layout", () => {
-  it("changes only the sidebar's folders and the thread details items", () => {
+  it("changes only the sidebar's folders, the row under the composer and the thread details items", () => {
     const applied = withStarcodeLayout(settings);
     expect(usesStarcodeLayout(settings)).toBe(false);
     expect(usesStarcodeLayout(applied)).toBe(true);
-    expect(Struct.keys(applied).filter((key) => applied[key] !== settings[key])).toEqual([
+    const changed = Struct.keys(applied).filter((key) => applied[key] !== settings[key]);
+    expect(changed.toSorted()).toEqual([
       "boringSidebarEnabled",
       "boringSidebarMultilineRows",
+      "persistComposerContextStrip",
       "threadDetailsItems",
     ]);
     expect(applied.threadDetailsItems).toMatchObject({ scripts: false, branch: false });
@@ -32,6 +34,14 @@ describe("Starcode's layout", () => {
     expect(withoutStarcodeLayout(withStarcodeLayout(settings), rememberLayout(settings))).toEqual(
       settings,
     );
+  });
+
+  it("undoes what an older Starcode remembered, which did not name the row under the composer", () => {
+    const { persistComposerContextStrip: _, ...older } = rememberLayout(settings);
+    expect(withoutStarcodeLayout(withStarcodeLayout(settings), older)).toEqual({
+      ...settings,
+      persistComposerContextStrip: true,
+    });
   });
 
   it("keeps what the user changed after applying it", () => {
