@@ -31,6 +31,8 @@ export function starcodeBuildDefine(): Record<string, string> {
   return {
     "import.meta.env.STARCODE_VERSION": JSON.stringify(build?.version ?? ""),
     "import.meta.env.STARCODE_CHANNEL": JSON.stringify(build?.channel ?? ""),
+    // On GitHub this would name our repository, yet T3 Code's own releases are not there.
+    "import.meta.env.T3CODE_DESKTOP_UPDATE_REPOSITORY": JSON.stringify(""),
   };
 }
 

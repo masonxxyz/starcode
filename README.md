@@ -39,7 +39,7 @@ A custom frontend can do everything T3 Code can do on your computer, so only use
 
 Starcode tells you in the app when there is an update. Click **Update** and the window reloads with the new version. From a terminal, it is `starcode update`.
 
-The updater picks the newest build that fits the T3 Code version you have, checks it, and keeps the build before it. If you use T3 Code Nightly, you get the nightly channel.
+The updater picks the newest build that fits the T3 Code version you have, checks it, and keeps the build before it. The first install picks the channel: `nightly` if you have T3 Code Nightly, else `stable`. If you have both apps, they share one Starcode. It follows stable until you switch the channel.
 
 |                                     |                                        |
 | ----------------------------------- | -------------------------------------- |

@@ -91,6 +91,13 @@ t3_versions() {
   fi
 }
 
+# Why t3_versions can come back empty.
+not_found() {
+  if [ "$(uname -s)" = Darwin ]; then say "it is not in /Applications or ~/Applications"
+  else say "only the .deb is visible on Linux"
+  fi
+}
+
 # Picks a line of builds.txt: the newest of the channel that is not newer than T3 Code itself.
 # If every build is newer, the oldest one is the closest fit. Prints "fit|ahead <line>".
 choose_build() { # file channel t3-version wanted-version
@@ -193,19 +200,28 @@ install_build() {
   fi
 
   versions=$(t3_versions)
+  asked=$channel
   if [ -z "$channel" ]; then channel=$(cat "$HOME_DIR/channel" 2>/dev/null || true); fi
   if [ -z "$channel" ]; then
     # Follow the app that is installed. With both, or none we can see, stable is the safe pick.
     channel=stable
     if [ -n "$(say "$versions" | in_channel nightly)" ] && [ -z "$(say "$versions" | in_channel stable)" ]; then
       channel=nightly
+    elif [ -n "$(say "$versions" | in_channel nightly)" ]; then
+      say "You have both T3 Code and T3 Code Nightly. They share one Starcode, which now follows T3 Code."
+      say "To follow T3 Code Nightly instead: $HOME_DIR/bin/starcode update --channel nightly"
     elif [ -z "$versions" ]; then
-      say "Could not see which T3 Code you have (only the .deb is visible on Linux), so this takes the stable channel."
+      say "Could not see which T3 Code you have ($(not_found)), so this takes the stable channel."
       say "For T3 Code Nightly, run this afterwards: $HOME_DIR/bin/starcode update --channel nightly"
     fi
   fi
   case $channel in stable | nightly) ;; *) die "the channel must be stable or nightly" ;; esac
   t3=$(say "$versions" | in_channel "$channel")
+  if [ -n "$versions" ] && [ -z "$t3$asked$wanted" ]; then
+    other=nightly; [ "$channel" = stable ] || other=stable
+    say "Your T3 Code is $(say "$versions" | in_channel "$other"), but Starcode follows the $channel channel."
+    say "To follow your app: $HOME_DIR/bin/starcode update --channel $other"
+  fi
 
   lock
   WORK=$(mktemp -d "$HOME_DIR/.work.XXXXXX")
@@ -227,7 +243,13 @@ LINE
   if [ "$current" = "$version" ] && [ -z "$force" ]; then
     say "$channel" > "$HOME_DIR/channel"
     step "up-to-date" # the app looks for this exact line
-    say "Starcode $version is already installed. It is the newest build for your T3 Code${t3:+ ($t3)}."
+    newest=
+    if [ "$fit" = fit ] && [ -z "$wanted" ]; then
+      newest=" It is the newest ${t3:+build for your T3 Code ($t3)}"
+      [ -n "$t3" ] || newest="$newest$channel build"
+      newest="$newest."
+    fi
+    say "Starcode $version is already installed.$newest"
     [ "$first_install" = 0 ] || next_steps
     return
   fi
@@ -267,6 +289,9 @@ rollback() {
   lock
   WORK=$(mktemp -d "$HOME_DIR/.work.XXXXXX")
   mv "$HOME_DIR/previous" "$WORK/app"
+  # The channel comes back too, or the next update would undo this.
+  before=$(build_field "$WORK/app" channel)
+  [ -z "$before" ] || say "$before" > "$HOME_DIR/channel"
   swap_in "$WORK/app"
   say "Back on Starcode $(build_field "$HOME_DIR/app" version). Run rollback again to undo."
 }
@@ -277,7 +302,7 @@ status() {
   say "Starcode:     $(build_field "$path" version)"
   say "Made for:     T3 Code $(build_field "$path" t3Version)"
   say "Channel:      $(cat "$HOME_DIR/channel" 2>/dev/null || echo stable)"
-  say "Your T3 Code: ${found:-not found (an AppImage cannot be detected)}"
+  say "Your T3 Code: ${found:-not found ($(not_found))}"
   say "Folder:       $path"
   [ ! -d "$HOME_DIR/previous" ] || say "Rollback to:  $(build_field "$HOME_DIR/previous" version)"
 }

@@ -152,6 +152,10 @@ To update, roll back or remove it from PowerShell: & "$(Join-Path $root 'starcod
     if (-not $name) {
       # Follow the app that is installed. With both, or none we can see, stable is the safe pick.
       $name = if ((Get-NewestOf 'nightly' $versions) -and -not (Get-NewestOf 'stable' $versions)) { 'nightly' } else { 'stable' }
+      if ($name -eq 'stable' -and (Get-NewestOf 'nightly' $versions)) {
+        Write-Host 'You have both T3 Code and T3 Code Nightly. They share one Starcode, which now follows T3 Code.'
+        Write-Host "To follow T3 Code Nightly instead: & `"$(Join-Path $root 'starcode.cmd')`" update -Channel nightly"
+      }
       if (-not $versions.Count) {
         Write-Host 'Could not see which T3 Code you have, so this takes the stable channel.'
         Write-Host "For T3 Code Nightly, run this afterwards: & `"$(Join-Path $root 'starcode.cmd')`" update -Channel nightly"
@@ -160,6 +164,11 @@ To update, roll back or remove it from PowerShell: & "$(Join-Path $root 'starcod
     if ($name -cnotin 'stable', 'nightly') { throw 'the channel must be stable or nightly' }
     $t3 = Get-NewestOf $name $versions
     $wanted = $Version -replace '^v', ''
+    if ($versions.Count -and -not $t3 -and -not $Channel -and -not $wanted) {
+      $other = if ($name -eq 'stable') { 'nightly' } else { 'stable' }
+      Write-Host "Your T3 Code is $(Get-NewestOf $other $versions), but Starcode follows the $name channel."
+      Write-Host "To follow your app: & `"$(Join-Path $root 'starcode.cmd')`" update -Channel $other"
+    }
 
     $list = Join-Path $script:work 'builds.txt'
     try { Invoke-WebRequest -UseBasicParsing -Uri $feedUrl -OutFile $list }
@@ -174,7 +183,8 @@ To update, roll back or remove it from PowerShell: & "$(Join-Path $root 'starcod
     if ($current -eq $build.Version -and -not $Force) {
       Set-Content -LiteralPath $channelFile -Value $build.Channel
       Write-Host 'starcode: up-to-date' # the app looks for this exact line
-      Write-Host "Starcode $current is already installed. It is the newest build for your T3 Code$(if ($t3) { " ($t3)" })."
+      $newest = if ($build.Ahead -or $wanted) { '' } elseif ($t3) { " It is the newest build for your T3 Code ($t3)." } else { " It is the newest $name build." }
+      Write-Host "Starcode $current is already installed.$newest"
       if ($firstInstall) { Write-NextSteps }
       return
     }
@@ -221,6 +231,9 @@ To update, roll back or remove it from PowerShell: & "$(Join-Path $root 'starcod
     if (-not (Test-Path -LiteralPath (Join-Path $previous 'index.html'))) { throw 'there is no earlier build to go back to' }
     $new = Join-Path $script:work 'app'
     [IO.Directory]::Move($previous, $new)
+    # The channel comes back too, or the next update would undo this.
+    $before = Get-BuildField $new 'channel'
+    if ($before) { Set-Content -LiteralPath (Join-Path $root 'channel') -Value $before }
     Set-Build $new
     Write-Host "Back on Starcode $(Get-BuildField (Join-Path $root 'app') 'version'). Run rollback again to undo."
   }

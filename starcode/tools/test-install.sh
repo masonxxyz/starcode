@@ -66,8 +66,16 @@ suite() { # uses: installer, cli, app, root, c (channel flag), v (version flag)
   run 0.1.19 "${cli[@]}" rollback; is 'rolls back' 0.1.18-starcode.10
   run 0.1.19 "${cli[@]}" rollback; is 'undoes the rollback' 0.1.19-starcode.1
   run 0.1.19-nightly.20261230.7050 "${cli[@]}" update "$c" nightly; is 'nightly: not newer than the app' 0.1.19-nightly.20261230.7045-starcode.1
+  run 0.1.19 "${cli[@]}" rollback; is 'rolls back to the other channel' 0.1.19-starcode.1
+  run 0.1.19 "${cli[@]}" update; is 'stays on the channel it rolled back to' 0.1.19-starcode.1
+  has 'calls it the newest for the app' 'newest build for your T3 Code (0.1.19)'
+  run 0.1.19-nightly.20261230.7050 "${cli[@]}" update; is 'keeps the channel when the app has another' 0.1.19-starcode.1
+  has 'says that the channels differ' 'Your T3 Code is 0.1.19-nightly.20261230.7050, but Starcode follows the stable channel'
+  has 'does not call it the newest for the app' 'It is the newest stable build.'
+  run 0.1.19-nightly.20261230.7050 "${cli[@]}" update "$c" nightly; is 'switches channel' 0.1.19-nightly.20261230.7045-starcode.1
   run 0.1.19-nightly.20270101.7100 "${cli[@]}" update; is 'remembers the channel' 0.1.19-nightly.20261231.7085-starcode.1
   run 0.1.19-nightly.20261229.7000 "${cli[@]}" update; has 'says when the app is too old' 'update T3 Code too'
+  run 0.1.19-nightly.20261229.7000 "${cli[@]}" update; [[ $out != *newest* ]] && ok 'does not call a too new build the newest' || bad newest
   run 0.1.18 "${cli[@]}" update "$v" v0.1.18-starcode.9; is 'installs a named version' 0.1.18-starcode.9
   [ "$(tr -d "\r\n" < "$root/channel")" = stable ] && ok 'takes the channel of a named version' || bad channel
   fails 'unknown version' 0.1.18 "${cli[@]}" update "$v" 9.9.9; has 'explains an unknown version' '9.9.9 is not published'

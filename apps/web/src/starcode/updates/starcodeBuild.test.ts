@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
 
-import { readStarcodeBuild } from "../../../vite/starcodeBuild";
+import { readStarcodeBuild, starcodeBuildDefine } from "../../../vite/starcodeBuild";
 
 it("reads a release build's version and channel from the environment", () => {
   expect(readStarcodeBuild({})).toBeNull();
@@ -19,4 +19,8 @@ it("fails a release whose version or channel is wrong", () => {
   expect(() => readStarcodeBuild({ STARCODE_VERSION: "0.1.18-starcode.1" })).toThrow(
     "STARCODE_CHANNEL",
   );
+});
+
+it("keeps T3 Code's own release links on T3 Code's repository", () => {
+  expect(starcodeBuildDefine()["import.meta.env.T3CODE_DESKTOP_UPDATE_REPOSITORY"]).toBe('""');
 });
