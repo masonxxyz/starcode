@@ -1,0 +1,36 @@
+# Paths of T3 Code that Starcode does not carry: other apps, T3's own CI,
+# T3's brand assets and vendored reference checkouts. One pathspec per line.
+.agents
+.claude
+.coderabbit.config.ts
+.cursor
+.devcontainer
+.github
+.macroscope
+.repos
+.task-cache.json
+.vercelignore
+.vscode
+AGENTS.md
+CLAUDE.md
+CONTRIBUTING.md
+README.md
+SECURITY.md
+apps/desktop
+apps/docs
+apps/marketing
+apps/mobile
+apps/mobile-nitro
+apps/server
+apps/web/vercel.ts
+assets
+docs
+evals
+native/apple-speech
+native/browser-secret
+native/hyprland-snap-shot
+native/kde-snap-shot
+native/resource-monitor
+packaging
+skills
+t3.json

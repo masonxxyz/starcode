@@ -304,7 +304,7 @@ export function composerCommandKeyHandler(input: {
       // Rien de choisi ni de tapé : Entrée ne doit ni deviner un skill, ni envoyer « / ».
       if (
         key === "Enter" &&
-        trigger.kind === "slash-command" &&
+        trigger?.kind === "slash-command" &&
         trigger.query.trim() === "" &&
         !activeComposerMenuItemRef.current &&
         currentItems.length > 0

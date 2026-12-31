@@ -913,12 +913,8 @@ async function customEntries(
   configDirectory: string,
   includedBundles: ReadonlySet<string>,
 ): Promise<ReadonlyArray<ThirdPartyLicenseEntry>> {
-  const deviceToolVersions: unknown = JSON.parse(
-    await NodeFSP.readFile(
-      new URL("../../apps/server/src/device/deviceToolVersions.json", import.meta.url),
-      "utf8",
-    ),
-  );
+  // Starcode: the server app, which pins these tools, is not part of this repository.
+  const deviceToolVersions: unknown = {};
   if (!isRecord(deviceToolVersions)) throw new Error("Device tool versions must be an object.");
   const entries = await Promise.all(
     config.customNotices

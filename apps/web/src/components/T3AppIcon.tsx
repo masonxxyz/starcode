@@ -1,6 +1,6 @@
-// The production icon, as GitHub shows the T3 Code app, whatever this build's channel.
-import appIconUrl from "../../../../assets/prod/t3-black-web-apple-touch-180.png";
+import { PullRequestGlyph } from "./pullRequest/pullRequestIcons";
 
+/** Stands for the T3 Code GitHub App. Starcode does not ship T3's logo, so a neutral glyph does. */
 export function T3AppIcon(props: { readonly className?: string }) {
-  return <img src={appIconUrl} alt="" className={props.className} />;
+  return <PullRequestGlyph.pullRequest aria-hidden className={props.className} />;
 }
