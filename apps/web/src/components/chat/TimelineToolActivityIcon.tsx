@@ -4,7 +4,6 @@ import type { ToolActivityIcon } from "@t3tools/contracts/providerRuntime";
 import { toolActivityFaviconUrl } from "@t3tools/shared/favicon";
 import { getProjectFaviconCacheKey } from "@t3tools/shared/projectFavicon";
 import { use, useState } from "react";
-import { T3Wordmark } from "../T3Wordmark";
 import {
   BotIcon,
   BrainIcon,
@@ -19,6 +18,7 @@ import {
   SquarePenIcon,
   TerminalIcon,
   HammerIcon,
+  WorkflowIcon,
   WrenchIcon,
   Code2Icon,
   XIcon,
@@ -224,7 +224,7 @@ function WorkEntryIcon({ name, className }: { name: WorkEntryIconName; className
     case "device":
       return <SmartphoneIcon className={className} aria-hidden />;
     case "t3-code":
-      return <T3Wordmark className={className} aria-hidden />;
+      return <WorkflowIcon className={className} aria-hidden />;
     case "check":
       return <CheckIcon className={className} aria-hidden />;
     case "list-todo":

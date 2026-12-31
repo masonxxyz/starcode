@@ -18,6 +18,8 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
+import { STARCODE_VERSION, T3_CODE_NAME } from "../starcode/brand";
+import { StarcodeIssuesNote } from "../starcode/StarcodeIssuesNote";
 import { AppSidebarLayout } from "../components/AppSidebarLayout";
 import { CommandPalette } from "../components/CommandPalette";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
@@ -317,6 +319,9 @@ function RootRouteErrorView({ error }: ErrorComponentProps) {
           {report}
         </pre>
       </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        <StarcodeIssuesNote />
+      </p>
     </StandalonePage>
   );
 }
@@ -372,7 +377,8 @@ const MAX_ERROR_CAUSE_DEPTH = 5;
 // Use only pathname to keep query tokens off the clipboard.
 function errorReport(error: unknown, pathname: string): string {
   const lines = [
-    `${APP_DISPLAY_NAME} ${APP_VERSION}`,
+    `${APP_DISPLAY_NAME} ${STARCODE_VERSION ?? "development build"}`,
+    `${T3_CODE_NAME} ${APP_VERSION}`,
     `Path: ${pathname}`,
     `Time: ${new Date().toISOString()}`,
     "",
