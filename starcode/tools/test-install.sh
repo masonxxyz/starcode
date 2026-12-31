@@ -8,7 +8,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d); mkdir "$tmp/user"
 server=
-trap '[ -z "$server" ] || { kill $server; wait $server; } 2>/dev/null; rm -rf "${tmp:?}" || true' EXIT
+trap '[ -z "$server" ] || { kill $server; wait $server || true; } 2>/dev/null; rm -rf "${tmp:?}" || true' EXIT
 
 release() { # channel version t3-version
   mkdir -p "$tmp/dist"; echo "<html>$2" > "$tmp/dist/index.html"
