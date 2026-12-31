@@ -1231,6 +1231,24 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("onboarding setup first run getting started agents import projects")],
   },
   {
+    id: "starcode-version",
+    title: msg("Starcode version"),
+    to: "/settings/about",
+    searchTerms: [msg("About Starcode"), msg("unofficial custom frontend interface release")],
+  },
+  {
+    id: "starcode-source",
+    title: msg("Starcode on GitHub"),
+    to: "/settings/about",
+    searchTerms: [msg("About Starcode"), msg("report bug problem issue feedback source code")],
+  },
+  {
+    id: "credits",
+    title: msg("Credits"),
+    to: "/settings/about",
+    searchTerms: [msg("About Starcode"), msg("T3 Code J3 Code authors contributors thanks")],
+  },
+  {
     id: "privacy-policy",
     title: msg("Privacy policy"),
     to: "/settings/about",

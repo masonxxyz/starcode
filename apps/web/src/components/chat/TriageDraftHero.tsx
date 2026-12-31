@@ -2,6 +2,7 @@ import { msg, T, Var } from "gt-react";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { TRIAGE_CLI_COMMAND } from "~/hooks/useStartTriage";
 
+import { StarcodeIssuesNote } from "~/starcode/StarcodeIssuesNote";
 import { InlineButton } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -73,6 +74,9 @@ export function TriageDraftHero(props: {
             </T>
           )}
         </SharedTooltipTrigger>
+      </p>
+      <p className="pointer-events-auto mt-1 text-center text-xs text-muted-foreground">
+        <StarcodeIssuesNote />
       </p>
     </div>
   );

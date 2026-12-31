@@ -44,6 +44,8 @@ import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import { APP_VERSION, HOSTED_APP_CHANNEL, HOSTED_APP_CHANNEL_LABEL } from "../../branding";
 import { AboutVersionTitle } from "./AboutVersionTitle";
+import { AboutStarcodeSection } from "../../starcode/AboutStarcodeSection";
+import { StarcodeIssuesNote } from "../../starcode/StarcodeIssuesNote";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import { MobileAppSettingsRow } from "./MobileAppSettingsRow";
 import {
@@ -324,7 +326,7 @@ function AboutVersionSection() {
     ) : action === "download" || action === "install" ? (
       gt`Update available.`
     ) : (
-      (disabledReason ?? gt`Current version of the application.`)
+      (disabledReason ?? gt`The T3 Code version this interface is built on.`)
     );
 
   return (
@@ -2618,6 +2620,7 @@ function AgentFeedbackRow() {
           ? gt`The selected machines use different agent feedback modes.`
           : m(AGENT_FEEDBACK_MODE_DESCRIPTIONS[settings.agentFeedback.mode])
       }
+      status={<StarcodeIssuesNote />}
       control={
         <Select
           value={mixed ? null : settings.agentFeedback.mode}
@@ -2826,7 +2829,7 @@ export function AboutSettingsPanel() {
             <SettingsRow
               id={setting("app-version").id}
               title={<AboutVersionTitle />}
-              description={gt`Current version of the application.`}
+              description={gt`The T3 Code version this interface is built on.`}
             />
           </>
         )}
@@ -2849,13 +2852,15 @@ export function AboutSettingsPanel() {
         )}
       </SettingsSection>
 
+      <AboutStarcodeSection />
+
       <SettingsSection id="legal" title={gt`Legal`}>
         <SettingsRow
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
-              ? gt`How we handle your data, including the pseudonymous product usage data T3 Code collects.`
-              : gt`How we handle your data. ${{ telemetryOff }}`
+              ? gt`How T3 Tools handles your data, including the pseudonymous product usage data T3 Code collects.`
+              : gt`How T3 Tools handles your data. ${{ telemetryOff }}`
           }
           control={
             <Button

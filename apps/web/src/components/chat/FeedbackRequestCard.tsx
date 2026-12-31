@@ -27,6 +27,7 @@ import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Switch } from "../ui/switch";
 import { WorkLogButton } from "./WorkLog";
+import { StarcodeIssuesNote } from "~/starcode/StarcodeIssuesNote";
 
 const TITLE = msg("Feedback for the T3 team");
 
@@ -129,7 +130,8 @@ function PendingFeedbackRequest(props: {
       </div>
       <div className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-background px-2.5 pt-2 pb-2.5">
         <p className="min-w-0 px-1 text-xs text-muted-foreground">
-          <T>This is everything that leaves your machine. Nothing is sent unless you press Send.</T>
+          <T>This is everything that leaves your machine. Nothing is sent unless you press Send.</T>{" "}
+          <StarcodeIssuesNote />
         </p>
         {props.item.conversationTrace !== undefined ? (
           <label className="flex min-w-0 items-center justify-between gap-3 px-1">
