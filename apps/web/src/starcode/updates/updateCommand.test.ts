@@ -17,6 +17,18 @@ describe("updateCommandsFor", () => {
     expect(updateCommandsFor("freebsd")).toBeNull();
   });
 
+  it("switches to a channel with the same command", () => {
+    expect(updateCommandsFor("darwin")!.forChannel).toEqual({
+      stable: "~/.starcode/bin/starcode update --channel stable",
+      nightly: "~/.starcode/bin/starcode update --channel nightly",
+    });
+    const windows = updateCommandsFor("win32")!;
+    expect(windows.manual).toMatch(/'Starcode\\starcode\.ps1'\) update"$/);
+    expect(windows.forChannel.nightly).toBe(
+      windows.manual.replace(/update"$/, 'update -Channel nightly"'),
+    );
+  });
+
   it("gives Windows shells nothing they could expand", () => {
     const command = updateCommandsFor("win32")!.automatic;
     expect(command).toMatch(
@@ -75,6 +87,14 @@ describe.skipIf(NodePath.sep === "\\")("the Unix command", () => {
     });
   });
 
+  it("reports that nothing newer fits, which is neither an update nor progress", () => {
+    expect(run('echo "starcode: up-to-date"; echo "It is already installed."')).toEqual({
+      started: true,
+      progress: null,
+      result: { kind: "up-to-date" },
+    });
+  });
+
   it("reports the error of a failed update", () => {
     expect(run('echo "starcode: error: the checksum is wrong"; exit 3').result).toEqual({
       kind: "failed",
@@ -111,6 +131,14 @@ describe("parseUpdateOutput", () => {
   it("keeps the last step and does not call an error progress", () => {
     const output = `${START}starcode: downloading\nstarcode: checking\nstarcode: error: bad\n`;
     expect(parseUpdateOutput(output).progress).toBe("checking");
+  });
+
+  it("takes only the whole line of a command that succeeded for up to date", () => {
+    const kind = (line: string, code: number) =>
+      parseUpdateOutput(`${START}${line}\r\n[starcode-result:${code}]\r\n`).result?.kind;
+    expect(kind("\x1b[32mstarcode: up-to-date\x1b[0m", 0)).toBe("up-to-date");
+    expect(kind("starcode: up-to-date", 1)).toBe("failed");
+    expect(kind("starcode: up-to-date builds.txt", 0)).toBe("updated");
   });
 
   it("reads the negative exit codes of Windows", () => {

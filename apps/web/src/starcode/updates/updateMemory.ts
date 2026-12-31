@@ -26,6 +26,10 @@ const Memory = Schema.Struct({
     Schema.Struct({ version: Schema.String, notesUrl: Schema.NullOr(Schema.String) }),
   ),
   later: Schema.optionalKey(Schema.Struct({ version: Schema.String, until: Schema.Number })),
+  /** A version the command did not install, as it needs a newer T3 Code than `desktopVersion`. */
+  heldBack: Schema.optionalKey(
+    Schema.Struct({ version: Schema.String, desktopVersion: Schema.NullOr(Schema.String) }),
+  ),
   dismissedMismatch: Schema.optionalKey(Schema.String),
 });
 export type UpdateMemory = typeof Memory.Type;
@@ -84,6 +88,20 @@ export function isPostponed(memory: UpdateMemory, version: string, now: number):
   if (later?.version !== version) return false;
   const remaining = later.until - now;
   return remaining > 0 && remaining <= LATER_MS;
+}
+
+/**
+ * Whether `version` waits for another T3 Code. It ends with a newer Starcode or another T3 Code.
+ * Until the desktop app has told its version, nothing says that it changed.
+ */
+export function isHeldBack(
+  memory: UpdateMemory,
+  version: string,
+  desktopVersion: string | null,
+): boolean {
+  const heldBack = memory.heldBack;
+  if (heldBack?.version !== version) return false;
+  return desktopVersion === null || heldBack.desktopVersion === desktopVersion;
 }
 
 /** The remembered release when it is newer than `build`. Stored text is checked like the feed. */

@@ -5,6 +5,7 @@ import {
   LATER_MS,
   STARTUP_CHECK_INTERVAL_MS,
   isCheckDue,
+  isHeldBack,
   isPostponed,
   rememberedUpdate,
 } from "./updateMemory";
@@ -48,6 +49,24 @@ describe("isPostponed", () => {
 
   it("does not hold for longer when the clock was set back", () => {
     expect(isPostponed(memory, "0.1.18-starcode.2", NOW - 60_000)).toBe(false);
+  });
+});
+
+describe("isHeldBack", () => {
+  const memory = { heldBack: { version: "0.1.19-starcode.1", desktopVersion: "0.1.18" } };
+
+  it("holds until T3 Code or Starcode has another version", () => {
+    expect(isHeldBack(memory, "0.1.19-starcode.1", "0.1.18")).toBe(true);
+    expect(isHeldBack(memory, "0.1.19-starcode.1", "0.1.19")).toBe(false);
+    expect(isHeldBack(memory, "0.1.19-starcode.2", "0.1.18")).toBe(false);
+    expect(isHeldBack({}, "0.1.19-starcode.1", "0.1.18")).toBe(false);
+  });
+
+  it("does not end while the version of T3 Code is not known yet", () => {
+    expect(isHeldBack(memory, "0.1.19-starcode.1", null)).toBe(true);
+    const unknown = { heldBack: { version: "0.1.19-starcode.1", desktopVersion: null } };
+    expect(isHeldBack(unknown, "0.1.19-starcode.1", null)).toBe(true);
+    expect(isHeldBack(unknown, "0.1.19-starcode.1", "0.1.18")).toBe(false);
   });
 });
 

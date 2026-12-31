@@ -1,6 +1,5 @@
 import type { ToastManagerAddOptions } from "@base-ui/react/toast";
 import { useAtomValue } from "@effect/atom-react";
-import { compareSemverVersions } from "@t3tools/shared/semver";
 import { msg, useGT, useMessages } from "gt-react";
 import { DownloadIcon } from "lucide-react";
 import { useEffect } from "react";
@@ -18,6 +17,7 @@ import { updateCommandsFor } from "./updateCommand";
 import {
   CHECK_INTERVAL_MS,
   STARTUP_CHECK_INTERVAL_MS,
+  isHeldBack,
   isPostponed,
   rememberedUpdate,
 } from "./updateMemory";
@@ -31,9 +31,9 @@ import {
   reviewLastRun,
   useStarcodeUpdateStore,
 } from "./updateStore";
-import { failureText, mismatchText } from "./updateText";
+import { failureText, mismatchCommand, mismatchText, upToDateText } from "./updateText";
 import type { StarcodeVersion } from "./version";
-import { resolveT3VersionMismatch } from "./versionMatch";
+import { needsNewerT3, resolveT3VersionMismatch } from "./versionMatch";
 
 /** The app has better things to load first. */
 const STARTUP_DELAY_MS = 15_000;
@@ -115,6 +115,10 @@ function useNotice(build: StarcodeVersion): Notice | null {
   });
   const update = rememberedUpdate(memory, build);
   const startNow = () => void startStarcodeUpdate(build, messages);
+  const copyAction = (command: string) => ({
+    children: isCopied ? gt`Copied` : gt`Copy command`,
+    onClick: () => copyToClipboard(command, undefined),
+  });
 
   if (run.status === "running") {
     if (run.hidden) return null;
@@ -141,6 +145,26 @@ function useNotice(build: StarcodeVersion): Notice | null {
       onClose: dismissRun,
     };
   }
+  if (run.status === "up-to-date") {
+    const { waiting } = run;
+    const close = () => {
+      dismissRun();
+      // A release that waits for T3 Code is held back already.
+      if (waiting === null && update !== null) postponeUpdate(update.version);
+    };
+    return {
+      key: "up-to-date",
+      toast: {
+        type: "info",
+        ...upToDateText(run, build, messages),
+        actionProps:
+          waiting === null
+            ? { children: gt`Reload`, onClick: () => window.location.reload() }
+            : { children: gt`Got it`, onClick: close },
+      },
+      onClose: close,
+    };
+  }
   if (run.status === "failed") {
     const command = updateCommandsFor(window.desktopBridge?.getClientPlatform() ?? "")?.manual;
     const canRetry = run.failure !== "unavailable" && run.failure !== "unchanged";
@@ -155,12 +179,7 @@ function useNotice(build: StarcodeVersion): Notice | null {
               : "error",
         ...failureText(run, build, messages),
         ...(command !== undefined && run.failure !== "unchanged"
-          ? {
-              actionProps: {
-                children: isCopied ? gt`Copied` : gt`Copy command`,
-                onClick: () => copyToClipboard(command, undefined),
-              },
-            }
+          ? { actionProps: copyAction(command) }
           : {}),
         data: {
           fullDescription: true,
@@ -188,19 +207,19 @@ function useNotice(build: StarcodeVersion): Notice | null {
       onClose: acknowledgeUpdated,
     };
   }
-  if (update !== null) {
+  // A version that waits for T3 Code can wait for weeks, so it does not hide a mismatch.
+  if (update !== null && !isHeldBack(memory, update.version, desktopVersion)) {
     if (isPostponed(memory, update.version, now)) return null;
     const { notesUrl, t3Version, version } = update;
     const later = () => postponeUpdate(version);
-    const needsNewerT3 =
-      desktopVersion !== null && compareSemverVersions(desktopVersion, t3Version) < 0;
     return {
       key: `available:${version}`,
       toast: {
         title: gt`Starcode ${{ version }} is available`,
-        description: needsNewerT3
-          ? gt`It is made for T3 Code ${{ t3Version }}, so update T3 Code as well.`
-          : gt`You have ${{ version: build.version }}.`,
+        description:
+          desktopVersion !== null && needsNewerT3(update, desktopVersion)
+            ? gt`It is made for T3 Code ${{ t3Version }}, so update T3 Code as well.`
+            : gt`You have ${{ version: build.version }}.`,
         actionProps: { children: gt({ context: "verb" })`Update`, onClick: startNow },
         data: {
           leadingIcon: <DownloadIcon aria-hidden className="size-4" />,
@@ -228,12 +247,17 @@ function useNotice(build: StarcodeVersion): Notice | null {
     settled && desktopVersion !== null ? resolveT3VersionMismatch(desktopVersion, build) : null;
   if (mismatch !== null && memory.dismissedMismatch !== mismatch.dismissKey) {
     const dismiss = () => dismissMismatch(mismatch.dismissKey);
+    const command = mismatchCommand(mismatch);
+    const gotIt = { children: gt`Got it`, onClick: dismiss };
     return {
       key: mismatch.dismissKey,
       toast: {
         type: "info",
         ...mismatchText(mismatch, build, messages),
-        actionProps: { children: gt`Got it`, onClick: dismiss },
+        actionProps: command === undefined ? gotIt : copyAction(command),
+        ...(command === undefined
+          ? {}
+          : { data: { secondaryActionVariant: "ghost", secondaryActionProps: gotIt } }),
       },
       onClose: dismiss,
     };

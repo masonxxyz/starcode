@@ -27,7 +27,7 @@ export function useStarcodeLayout() {
     apply: async () => {
       let before: PreviousLayout | null = null;
       await persistClientSettingsUpdate((settings) => {
-        before = rememberLayout(settings);
+        before = rememberLayout(settings, previous);
         return withStarcodeLayout(settings);
       });
       setPrevious(before);

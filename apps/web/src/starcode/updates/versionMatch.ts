@@ -26,6 +26,11 @@ function nightlyDay(t3Version: string): number {
   return Date.UTC(Number(year), Number(month) - 1, Number(day)) / DAY_MS;
 }
 
+/** Whether a release is made for a T3 Code that is newer than the installed one. */
+export function needsNewerT3(release: StarcodeVersion, desktopVersion: string): boolean {
+  return compareSemverVersions(desktopVersion, release.t3Version) < 0;
+}
+
 /** Null when they match closely enough, or when the app is not a released T3 Code. */
 export function resolveT3VersionMismatch(
   desktopVersion: string,

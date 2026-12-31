@@ -10,7 +10,7 @@ import { useRouter } from "@tanstack/react-router";
 import { type M, useMessages, msg } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
-import { currentClientMetadata } from "~/connection/platform";
+import { triageClientMetadata } from "~/starcode/triageClient";
 import { projectEnvironment } from "~/state/projects";
 import { serverEnvironment } from "~/state/server";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -77,7 +77,7 @@ export function useStartTriage() {
   const openTriageDraft = async (environmentId: EnvironmentId, routeChanged: () => boolean) => {
     const prepared = await prepare({
       environmentId,
-      input: { client: currentClientMetadata() },
+      input: { client: triageClientMetadata() },
     });
     if (prepared._tag === "Failure") return failWith(prepared);
     const project = await openScratch({ environmentId, input: {} });

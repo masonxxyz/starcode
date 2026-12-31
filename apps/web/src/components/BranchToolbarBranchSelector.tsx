@@ -76,7 +76,6 @@ import {
   shouldIncludeBranchPickerItem,
   toBranchActionErrorMessage,
 } from "./BranchToolbar.logic";
-import { arreterSuiviWorktree, useWorktreeAffiche } from "./j3/suiviWorktree";
 import {
   ThreadLinkedIssueBadgeControl,
   ThreadPullRequestBadgeControl,
@@ -188,11 +187,10 @@ export function BranchToolbarBranchSelector({
     activeThreadBranchOverride !== undefined
       ? activeThreadBranchOverride
       : (serverThread?.branch ?? draftThread?.branch ?? null);
-  const worktreeAffiche = useWorktreeAffiche(threadRef);
   const activeWorktreePath = forceNewWorktree
     ? null
     : serverThread
-      ? (serverThread.worktreePath ?? worktreeAffiche)
+      ? serverThread.worktreePath
       : (draftThread?.worktreePath ?? null);
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const branchCwd = activeWorktreePath ?? activeProjectCwd;
@@ -343,9 +341,7 @@ export function BranchToolbarBranchSelector({
     activeProjectCwd !== null &&
     isWorktreeChangeBlocked({
       runtime: serverSession,
-      currentWorktreePath: serverThread
-        ? (serverThread.worktreePath ?? worktreeAffiche)
-        : activeWorktreePath,
+      currentWorktreePath: serverThread ? serverThread.worktreePath : activeWorktreePath,
       nextWorktreePath: isSelectingWorktreeBase
         ? null
         : resolveBranchSelectionTarget({
@@ -552,7 +548,6 @@ export function BranchToolbarBranchSelector({
 
   const selectBranch = async (listedRef: VcsRef) => {
     if (!canUpdateThreadBranch || !branchCwd || !activeProjectCwd || isBranchActionPending) return;
-    if (isWorktreeChangeBlockedForRef(listedRef)) return;
     const isCurrentPick = beginBranchPick();
     const projectCheckoutRoot = activeProjectCheckoutRoot;
     const projectRefName = projectStatusQuery.data?.refName ?? null;
@@ -590,7 +585,6 @@ export function BranchToolbarBranchSelector({
       })
     )
       return;
-    if (hasServerThread) arreterSuiviWorktree(threadRef);
 
     if (
       selectionTarget.reuseExistingWorktree &&

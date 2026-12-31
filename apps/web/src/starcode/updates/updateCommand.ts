@@ -1,3 +1,5 @@
+import type { StarcodeChannel } from "./version";
+
 /**
  * The commands that update Starcode, and how to read what they print. Every command is a constant:
  * nothing from the update feed may reach a shell.
@@ -9,6 +11,8 @@ const START_MARKER = /\[starcode-start:\d+\]/;
 const RESULT_MARKER = /\[starcode-result:(-?\d+|missing)\]/;
 const ERROR_PREFIX = "starcode: error: ";
 const PROGRESS_PREFIX = "starcode: ";
+/** Printed instead of any progress when nothing newer fits the installed T3 Code. */
+const UP_TO_DATE_LINE = "starcode: up-to-date";
 const MAX_LINE_LENGTH = 300;
 
 // Single-quoted for `sh -c`, which bash, zsh, fish, tcsh and nushell all pass on unchanged. So it
@@ -42,7 +46,14 @@ export interface UpdateCommands {
   readonly automatic: string;
   /** Shown to the user, to paste into a terminal of theirs. */
   readonly manual: string;
+  /** The same, for installing the build of a channel and staying on it. */
+  readonly forChannel: Readonly<Record<StarcodeChannel, string>>;
 }
+
+const POSIX_MANUAL = "~/.starcode/bin/starcode update";
+// No `$`: a PowerShell window would expand it before the inner one reads the path.
+const windowsManual = (args: string) =>
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Starcode\\starcode.ps1') ${args}"`;
 
 export function updateCommandsFor(clientPlatform: string): UpdateCommands | null {
   if (clientPlatform === "win32") {
@@ -50,18 +61,30 @@ export function updateCommandsFor(clientPlatform: string): UpdateCommands | null
       // cmd, PowerShell, Git Bash and WSL (through Windows interop) all find powershell.exe, and
       // the encoded script has nothing any of them would expand.
       automatic: `powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${encodePowerShell(WINDOWS_SCRIPT)}`,
-      // No `$`: a PowerShell window would expand it before the inner one reads the path.
-      manual: `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Starcode\\starcode.ps1') update"`,
+      manual: windowsManual("update"),
+      forChannel: {
+        stable: windowsManual("update -Channel stable"),
+        nightly: windowsManual("update -Channel nightly"),
+      },
     };
   }
   if (clientPlatform === "darwin" || clientPlatform === "linux") {
-    return { automatic: `sh -c '${POSIX_SCRIPT}'`, manual: "~/.starcode/bin/starcode update" };
+    return {
+      automatic: `sh -c '${POSIX_SCRIPT}'`,
+      manual: POSIX_MANUAL,
+      forChannel: {
+        stable: `${POSIX_MANUAL} --channel stable`,
+        nightly: `${POSIX_MANUAL} --channel nightly`,
+      },
+    };
   }
   return null;
 }
 
 export type UpdateResult =
   | { readonly kind: "updated" }
+  /** Nothing was installed: the newest build for the installed T3 Code is already there. */
+  | { readonly kind: "up-to-date" }
   /** The starcode command is not on this computer. */
   | { readonly kind: "missing" }
   | { readonly kind: "failed"; readonly message: string | null };
@@ -102,7 +125,7 @@ export function parseUpdateOutput(output: string): UpdateOutput {
   return {
     started: true,
     progress: lastWithPrefix(
-      printed.filter((line) => !line.startsWith(ERROR_PREFIX)),
+      printed.filter((line) => !line.startsWith(ERROR_PREFIX) && line !== UP_TO_DATE_LINE),
       PROGRESS_PREFIX,
     ),
     result:
@@ -111,7 +134,7 @@ export function parseUpdateOutput(output: string): UpdateOutput {
         : code === "missing"
           ? { kind: "missing" }
           : code === "0"
-            ? { kind: "updated" }
+            ? { kind: printed.includes(UP_TO_DATE_LINE) ? "up-to-date" : "updated" }
             : { kind: "failed", message: error },
   };
 }

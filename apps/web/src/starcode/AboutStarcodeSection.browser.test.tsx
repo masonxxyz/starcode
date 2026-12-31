@@ -15,7 +15,10 @@ it("says what Starcode is built on and credits its authors", async () => {
       ),
     )
     .toBeVisible();
-  await expect.element(screen.getByText(`Built on T3 Code ${APP_VERSION}.`)).toBeVisible();
+  await expect.element(screen.getByText("Starcode version", { exact: true })).toBeVisible();
+  await expect
+    .element(screen.getByText(`Built on T3 Code ${APP_VERSION}.`, { exact: false }))
+    .toBeVisible();
   await expect
     .element(
       screen.getByText("T3 Code by Theo Browne, Julius Marminge and the T3 Code contributors"),

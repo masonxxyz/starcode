@@ -54,4 +54,4 @@ T3 Code's real history is not here because it is large and holds its brand asset
 - **Versions** are `<T3 Code version>-starcode.<n>`. The installer picks the newest one that is not newer than the T3 Code app on that computer.
 - **New from J3 Code:** `starcode/tools/sync-j3.sh`, then pick what fits. Never automatic.
 
-The installer, the app and the release job agree on a few names. Change them together: `builds.txt` and `channels.json`, the `starcode: error: ` prefix, `starcode.json` in the build, and the folders `~/.starcode/app` and `%LOCALAPPDATA%\Starcode\app`. `app` must stay a real folder at a fixed path, because T3 Code refuses a trusted folder that turns into a link.
+The installer, the app and the release job agree on a few names. Change them together: `builds.txt` and `channels.json`, the `starcode: error: ` prefix, the line `starcode: up-to-date`, `starcode.json` in the build, and the folders `~/.starcode/app` and `%LOCALAPPDATA%\Starcode\app`. `app` must stay a real folder at a fixed path, because T3 Code refuses a trusted folder that turns into a link.
