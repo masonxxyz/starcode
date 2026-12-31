@@ -140,6 +140,7 @@ One last step, only this once. In the T3 Code desktop app:
 
 Starcode then tells you in the app when there is an update.
 To go back at any time: View > Restore Bundled Frontend.
+To update, roll back or remove it from PowerShell: & "$(Join-Path $root 'starcode.cmd')" help
 "@
   }
 
@@ -151,6 +152,10 @@ To go back at any time: View > Restore Bundled Frontend.
     if (-not $name) {
       # Follow the app that is installed. With both, or none we can see, stable is the safe pick.
       $name = if ((Get-NewestOf 'nightly' $versions) -and -not (Get-NewestOf 'stable' $versions)) { 'nightly' } else { 'stable' }
+      if (-not $versions.Count) {
+        Write-Host 'Could not see which T3 Code you have, so this takes the stable channel.'
+        Write-Host "For T3 Code Nightly, run this afterwards: & `"$(Join-Path $root 'starcode.cmd')`" update -Channel nightly"
+      }
     }
     if ($name -cnotin 'stable', 'nightly') { throw 'the channel must be stable or nightly' }
     $t3 = Get-NewestOf $name $versions
@@ -168,6 +173,7 @@ To go back at any time: View > Restore Bundled Frontend.
     $current = Get-BuildField (Join-Path $root 'app') 'version'
     if ($current -eq $build.Version -and -not $Force) {
       Set-Content -LiteralPath $channelFile -Value $build.Channel
+      Write-Host 'starcode: up-to-date' # the app looks for this exact line
       Write-Host "Starcode $current is already installed. It is the newest build for your T3 Code$(if ($t3) { " ($t3)" })."
       if ($firstInstall) { Write-NextSteps }
       return
@@ -178,7 +184,10 @@ To go back at any time: View > Restore Bundled Frontend.
     $zip = Join-Path $script:work 'build.zip'
     try { Invoke-WebRequest -UseBasicParsing -Uri "$downloadBase/v$($build.Version)/starcode-$($build.Version).zip" -OutFile $zip }
     catch { throw "could not download Starcode $($build.Version)" }
-    if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $build.Sha256) {
+    $stream = [IO.File]::OpenRead($zip)
+    try { $hash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream)) -replace '-' }
+    finally { $stream.Dispose() }
+    if ($hash -ne $build.Sha256) {
       throw 'the download does not match its checksum. Nothing was changed'
     }
     Write-Host "starcode: Installing $($build.Version)"
@@ -194,8 +203,10 @@ To go back at any time: View > Restore Bundled Frontend.
 
     # The command first: if anything stops here, the old build still works with it.
     Copy-Item -LiteralPath $newCli -Destination (Join-Path $root 'starcode.ps1') -Force
-    # Windows blocks .ps1 files by default. This makes `starcode update` work without a policy change.
+    # Windows blocks .ps1 files by default. This makes the command work without a policy change.
+    # Started from PowerShell 7, Windows PowerShell would inherit module folders it cannot use.
     Set-Content -LiteralPath (Join-Path $root 'starcode.cmd') -Encoding Ascii -Value @(
+      '@setlocal', '@set "PSModulePath="',
       '@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0starcode.ps1" %*')
     Set-Content -LiteralPath $channelFile -Value $build.Channel
     Set-Build $newApp
@@ -239,6 +250,8 @@ To go back at any time: View > Restore Bundled Frontend.
     # Windows drops this lock by itself if the process dies.
     try { $script:lock = [IO.File]::Open((Join-Path $root '.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
     catch { throw 'another Starcode update is running' }
+    # Left by a run that was killed halfway.
+    Get-ChildItem -LiteralPath $root -Force -Filter '.work.*' | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     $script:work = Join-Path $root ('.work.' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Path $script:work | Out-Null
     try { & $action }

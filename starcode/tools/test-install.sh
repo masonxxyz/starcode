@@ -56,8 +56,9 @@ suite() { # uses: installer, cli, app, root, c (channel flag), v (version flag)
   has 'says what to do next' 'Trust and Use'; has 'shows the folder' "$(native "$app")"
   before=$(stamp "$app/index.html")
   run 0.1.18 "${cli[@]}" update; has 'does nothing when up to date' 'already installed'
+  has 'tells the app so' 'starcode: up-to-date'; [ -s "$app/LICENSE" ] && ok 'keeps the license with the build' || bad license
   [ "$before" = "$(stamp "$app/index.html")" ] && ok 'leaves the files alone when up to date' || bad mtime
-  sleep 1
+  sleep 1; mkdir "$root/.work.dead"
   run 0.1.19 "${cli[@]}" update; is 'updates with the app' 0.1.19-starcode.1
   [ "$before" != "$(stamp "$app/index.html")" ] && ok 'gives index.html a new time' || bad mtime
   run 0.1.19 "${cli[@]}" status; has 'status shows the rollback build' 'Rollback to:  0.1.18-starcode.10'
@@ -109,9 +110,13 @@ if [ -n "$pwsh" ]; then
   run 0.1.18 "${cli[@]}" uninstall
   suite
   if [ -n "$windows" ]; then
-    # What people type, in a window with the default script policy.
-    run 0.1.18 "${installer[@]}"; run 0.1.19 cmd //c "$LOCALAPPDATA\\Starcode\\starcode.cmd" update
-    is 'starcode.cmd works' 0.1.19-starcode.1
+    # What people type, from Windows PowerShell and from PowerShell 7.
+    for shell in powershell pwsh; do
+      run 0.1.18 "${installer[@]}"
+      run 0.1.19 "$shell" -NoProfile -Command '& "$env:LOCALAPPDATA\Starcode\starcode.cmd" update; exit $LASTEXITCODE'
+      is "starcode.cmd works from $shell" 0.1.19-starcode.1
+      run 0.1.19 "${cli[@]}" uninstall
+    done
   fi
 else echo 'install.ps1 skipped: no pwsh'; fi
 echo "$pass checks passed"

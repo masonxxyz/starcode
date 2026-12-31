@@ -1,28 +1,27 @@
 #!/usr/bin/env bash
 # Brings a T3 Code release into Starcode, as an ordinary merge.
-#   starcode/tools/sync.sh stable|nightly [tag]        (default: the newest release)
+#   starcode/tools/sync.sh stable|nightly [tag] [--merge-only]     (default: the newest release)
 #
 # stable goes into `main`, nightly into `nightly`. Run it on that branch, with nothing uncommitted.
 # The release is first committed to vendor/t3-stable or vendor/t3-nightly, without the paths in
 # vendor-drop.txt, and that commit is merged. See AGENTS.md for how the branches fit together.
 #
 # Exit codes: 0 merged or already up to date, 3 conflicts are left for you in the working tree.
-# With GITHUB_OUTPUT set it also writes tag=, changed= and conflicts=.
+# With --merge-only it runs nothing from npm, and leaves the lock file and the message catalogs to a
+# later step. With GITHUB_OUTPUT set it also writes tag=, changed= and conflicts=.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 upstream=${T3_REPO_URL:-https://github.com/pingdotgg/t3code}
-channel=${1:-}; tag=${2:-}
+channel=${1:-}; shift || true
+tag='' merge_only=''
+for option in "$@"; do if [ "$option" = --merge-only ]; then merge_only=1; else tag=$option; fi; done
 case $channel in
   stable) branch=main other=nightly filter='select(.prerelease | not) | select(.tag_name | test("^v[0-9.]+$"))' ;;
   nightly) branch=nightly other=stable filter='select(.tag_name | test("^v[0-9.]+-nightly[.][0-9.]+$"))' ;;
-  *) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 1 ;;
+  *) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 1 ;;
 esac
 vendor=vendor/t3-$channel
 output() { [ -z "${GITHUB_OUTPUT:-}" ] || printf '%s=%s\n' "$1" "$2" >> "$GITHUB_OUTPUT"; }
-regenerate() {
-  (cd apps/web && node_modules/.bin/gt generate >/dev/null)
-  node_modules/.bin/vp fmt apps/web/src/i18n/translations >/dev/null
-}
 
 [ "$(git branch --show-current)" = "$branch" ] || { echo "switch to $branch first" >&2; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "commit or stash your changes first" >&2; exit 1; }
@@ -31,30 +30,26 @@ regenerate() {
 if [ -z "$tag" ] && [ "$channel" = stable ]; then tag=$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name); fi
 [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]+\.[0-9]+)?$ ]] || { echo "unexpected tag: $tag" >&2; exit 1; }
 output tag "$tag"
-unset GH_TOKEN GITHUB_TOKEN # nothing below needs it, and some of it runs code from npm
 
 # Nightly carries everything main has.
 start=$(git rev-parse HEAD)
 merge() { # ref message
   git merge --no-ff --no-edit -m "$2" "$1" >/dev/null 2>&1 && return
   git rev-parse -q --verify MERGE_HEAD >/dev/null || { echo "git could not start the merge of $1" >&2; exit 1; }
-  local file dir lock=
+  local file dir
   dir=$(mktemp -d)
   while IFS= read -r file; do
     case $file in
-      pnpm-lock.yaml) lock=1 ;;
+      # The newer T3 Code's for now. The install at the end adds what our package.json files ask for.
+      pnpm-lock.yaml)
+        if [ "$1" = main ]; then git checkout -q --ours "$file"; else git checkout -q --theirs "$file"; fi
+        git add "$file" ;;
       apps/web/src/i18n/translations/*.json)
         for stage in 1 2 3; do git show ":$stage:$file" > "$dir/$stage" 2>/dev/null || echo '{}' > "$dir/$stage"; done
         node starcode/tools/merge-catalog.mjs "$dir/1" "$dir/2" "$dir/3" > "$file"; git add "$file" ;;
     esac
   done < <(git diff --name-only --diff-filter=U)
   rm -rf "${dir:?}"
-  if [ -n "$lock" ] && [ -z "$(git diff --name-only --diff-filter=U -- . ':!pnpm-lock.yaml')" ]; then
-    # Start from theirs, then let pnpm add back what our package.json files ask for.
-    git checkout --theirs pnpm-lock.yaml
-    pnpm install --lockfile-only --no-frozen-lockfile >/dev/null
-    git add pnpm-lock.yaml
-  fi
   local left
   left=$(git diff --name-only --diff-filter=U)
   if [ -n "$left" ]; then
@@ -87,7 +82,7 @@ Source: https://github.com/pingdotgg/t3code/tree/$source_commit
 By Theo Browne, Julius Marminge and the T3 Code contributors. MIT licensed.
 Only the parts the web interface needs are kept.")
   # Folders we have never seen are new T3 apps or tools. Say so, or they pile up unnoticed.
-  new=$(comm -13 <(git ls-tree -d --name-only "$vendor" . apps/ native/) <(git ls-tree -d --name-only "$commit" . apps/ native/))
+  new=$(comm -13 <(git ls-tree -d --name-only "$vendor" . apps/ native/ infra/) <(git ls-tree -d --name-only "$commit" . apps/ native/ infra/))
   [ -z "$new" ] || printf 'New in T3 Code, add to vendor-drop.txt if the web interface does not need it:\n%s\n' "$new"
   git update-ref "refs/heads/$vendor" "$commit"
 fi
@@ -95,9 +90,13 @@ fi
 if [ "$channel" = stable ] && ! git merge-base --is-ancestor "$vendor" HEAD; then merge nightly 'chore: merge nightly into main'; fi
 if ! git merge-base --is-ancestor "$vendor" HEAD; then merge "$vendor" "chore: update to T3 Code $tag"; fi
 
-if [ "$(git rev-parse HEAD)" = "$start" ]; then echo "Already on T3 Code $tag."; output changed false; exit; fi
-vp install --no-frozen-lockfile >/dev/null
-regenerate
-if [ -n "$(git status --porcelain --untracked-files=no)" ]; then git commit -qam 'chore: regenerate the message catalogs'; fi
-echo "$branch is on T3 Code $tag."
-output changed true
+if [ -z "$merge_only" ]; then
+  vp install --no-frozen-lockfile >/dev/null
+  (cd apps/web && node_modules/.bin/gt generate >/dev/null)
+  node_modules/.bin/vp fmt apps/web/src/i18n/translations >/dev/null
+  git add pnpm-lock.yaml apps/web/src/i18n/translations
+  git diff --cached --quiet || git commit -qm 'chore: regenerate the lock file and message catalogs'
+fi
+if [ "$(git rev-parse HEAD)" = "$start" ]; then echo "Already on T3 Code $tag."; output changed false
+else echo "$branch is on T3 Code $tag."; output changed true
+fi

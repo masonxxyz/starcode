@@ -67,6 +67,8 @@ lock() {
   fi
   LOCKED=1
   echo $$ > "$HOME_DIR/.lock/pid"
+  # Left by a run that was killed halfway.
+  rm -rf "${HOME_DIR:?}"/.work.*
 }
 
 # One value of the flat JSON file each build carries.
@@ -167,6 +169,7 @@ next_steps() {
   say ""
   say "Starcode then tells you in the app when there is an update."
   say "To go back at any time: View > Restore Bundled Frontend."
+  say "To update, roll back or remove it from a terminal: $HOME_DIR/bin/starcode help"
 }
 
 install_build() {
@@ -196,6 +199,9 @@ install_build() {
     channel=stable
     if [ -n "$(say "$versions" | in_channel nightly)" ] && [ -z "$(say "$versions" | in_channel stable)" ]; then
       channel=nightly
+    elif [ -z "$versions" ]; then
+      say "Could not see which T3 Code you have (only the .deb is visible on Linux), so this takes the stable channel."
+      say "For T3 Code Nightly, run this afterwards: $HOME_DIR/bin/starcode update --channel nightly"
     fi
   fi
   case $channel in stable | nightly) ;; *) die "the channel must be stable or nightly" ;; esac
@@ -220,6 +226,7 @@ LINE
   current=$(build_field "$HOME_DIR/app" version)
   if [ "$current" = "$version" ] && [ -z "$force" ]; then
     say "$channel" > "$HOME_DIR/channel"
+    step "up-to-date" # the app looks for this exact line
     say "Starcode $version is already installed. It is the newest build for your T3 Code${t3:+ ($t3)}."
     [ "$first_install" = 0 ] || next_steps
     return
