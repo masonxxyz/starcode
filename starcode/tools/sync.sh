@@ -25,6 +25,19 @@ output() { [ -z "${GITHUB_OUTPUT:-}" ] || printf '%s=%s\n' "$1" "$2" >> "$GITHUB
 
 [ "$(git branch --show-current)" = "$branch" ] || { echo "switch to $branch first" >&2; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "commit or stash your changes first" >&2; exit 1; }
+# The Release workflow moves these branches, so a clone is usually behind. It sets them up itself.
+if [ -z "${GITHUB_ACTIONS:-}" ] && git remote get-url origin >/dev/null 2>&1; then
+  git fetch -q origin
+  for name in main nightly vendor/t3-stable vendor/t3-nightly; do
+    git rev-parse -q --verify "origin/$name" >/dev/null || continue
+    if ! git rev-parse -q --verify "refs/heads/$name" >/dev/null; then git branch -q "$name" "origin/$name"
+    elif git merge-base --is-ancestor "origin/$name" "$name"; then :
+    elif ! git merge-base --is-ancestor "$name" "origin/$name"; then
+      echo "your $name and origin/$name both have commits the other lacks. Merge or reset it first" >&2; exit 1
+    elif [ "$name" = "$branch" ]; then git merge -q --ff-only "origin/$name"
+    else git fetch -q . "origin/$name:$name"; fi
+  done
+fi
 # Published releases only: a tag can exist hours before its desktop app does.
 [ -n "$tag" ] || tag=$(gh api "repos/pingdotgg/t3code/releases?per_page=100" --jq "[.[] | select(.draft | not) | $filter][0].tag_name // empty")
 if [ -z "$tag" ] && [ "$channel" = stable ]; then tag=$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name); fi
@@ -77,7 +90,8 @@ Source: https://github.com/pingdotgg/t3code/tree/$source_commit
 By Theo Browne, Julius Marminge and the T3 Code contributors. MIT licensed.
 Only the parts the web interface needs are kept.")
   # Folders we have never seen are new T3 apps or tools. Say so, or they pile up unnoticed.
-  new=$(comm -13 <(git ls-tree -d --name-only "$vendor" . apps/ native/ infra/) <(git ls-tree -d --name-only "$commit" . apps/ native/ infra/))
+  folders() { git ls-tree -d --name-only "$1" . apps/ native/ infra/ | LC_ALL=C sort; }
+  new=$(LC_ALL=C comm -13 <(folders "$vendor") <(folders "$commit") || true)
   [ -z "$new" ] || printf 'New in T3 Code, add to vendor-drop.txt if the web interface does not need it:\n%s\n' "$new"
   git update-ref "refs/heads/$vendor" "$commit"
 fi
