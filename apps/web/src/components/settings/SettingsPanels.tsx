@@ -74,7 +74,7 @@ import {
 import { useScopedModelDisabledReason } from "./useScopedModelAvailability";
 import { useOptionalSettingsScope, useSettingsScope } from "./SettingsScopeContext";
 import { localSidebarRowLayoutSetAt } from "../../hooks/useDefaultTheme";
-import { showsSidebarRowLayout } from "../../starcode/sidebarRowLayoutSetting";
+import { useShowsSidebarRowLayout } from "../../starcode/useShowsSidebarRowLayout";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ThreadTitleInstructionsSettings } from "./ThreadTitleInstructionsSettings";
 import { SnoozePresetsRow, sameSnoozePresets } from "./SnoozePresetsSettings";
@@ -474,6 +474,7 @@ export function useSettingsRestore(onRestored?: () => void) {
   const gt = useGT();
   const [hiddenNavigationEntries, setHiddenNavigationEntries] = useHiddenNavigationEntries();
   const [resizeImageAttachments, setResizeImageAttachments] = useResizeImageAttachments();
+  const showsSidebarRowLayout = useShowsSidebarRowLayout();
   const {
     theme,
     setTheme,
@@ -576,7 +577,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Shared panel width`]
       : []),
     ...getChangedTypographySettingLabels(settings, messages),
-    ...(showsSidebarRowLayout(settings) &&
+    ...(showsSidebarRowLayout &&
     !isDefaultSidebarRowLayout(resolveSidebarRowLayout(settings.sidebarRowLayout))
       ? [gt`Sidebar thread rows`]
       : []),
@@ -791,7 +792,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       textGenerationModelSelection: DEFAULT_UNIFIED_SETTINGS.textGenerationModelSelection,
       threadTitleInstructions: DEFAULT_UNIFIED_SETTINGS.threadTitleInstructions,
       // Starcode: a value that has no effect here stays for the standard T3 Code frontend.
-      ...(showsSidebarRowLayout(settings)
+      ...(showsSidebarRowLayout
         ? {
             sidebarRowLayout: DEFAULT_UNIFIED_SETTINGS.sidebarRowLayout,
             sidebarRowLayoutSetAt: localSidebarRowLayoutSetAt(),

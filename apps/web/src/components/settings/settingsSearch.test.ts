@@ -143,7 +143,7 @@ describe("searchSettings", () => {
   });
 
   it("offers the sidebar row layout only where Starcode follows it", () => {
-    const listed = (settings: Parameters<typeof showsSidebarRowLayout>[0]) =>
+    const listed = (settings: Parameters<typeof showsSidebarRowLayout>[0], threadGroups = false) =>
       filterAvailableSettingsSearchItems({
         hasCloudPublicConfig: false,
         hasEnvironment: false,
@@ -151,11 +151,15 @@ describe("searchSettings", () => {
         canManageLocalBackend: false,
         isWslSettingsRowVisible: false,
         hasThreadAutoSettlement: false,
-        showsSidebarRowLayout: showsSidebarRowLayout(settings),
+        showsSidebarRowLayout: showsSidebarRowLayout(settings, threadGroups),
       }).some((item) => item.id === "sidebar-row-layout");
     expect(listed({ boringSidebarEnabled: false, boringSidebarMultilineRows: true })).toBe(false);
     expect(listed({ boringSidebarEnabled: true, boringSidebarMultilineRows: false })).toBe(false);
     expect(listed({ boringSidebarEnabled: true, boringSidebarMultilineRows: true })).toBe(true);
+    // The rows of a thread group follow it in every view.
+    expect(listed({ boringSidebarEnabled: false, boringSidebarMultilineRows: false }, true)).toBe(
+      true,
+    );
   });
 
   it("finds keybinding commands by label, command id, and default key", () => {
