@@ -7,7 +7,7 @@ Starcode is an unofficial frontend for the T3 Code desktop app. It is not affili
 - [T3 Code](https://github.com/pingdotgg/t3code) by Theo Browne, Julius Marminge and the T3 Code contributors. Most of the source code here comes from it, under the [MIT License](./LICENSE), Copyright (c) T3 Tools Inc.
 - [J3 Code](https://github.com/jeremy-prt/j3-code) by Jeremy (jeremy-prt), a fork of T3 Code. Starcode's interface starts from it.
 
-Third-party notices are in [`third-party-licenses/`](./third-party-licenses/) and in the app, under Settings > About > Open source licenses.
+Third-party notices are in `third-party-licenses.json` in each release and in the app, under Settings > About > Open source licenses.
 
 ## Trademarks
 
