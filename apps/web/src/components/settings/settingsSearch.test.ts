@@ -10,6 +10,7 @@ import {
   SETTINGS_SECTION_LABELS,
   type SettingsSearchItem,
 } from "./settingsSearch";
+import { showsSidebarRowLayout } from "../../starcode/sidebarRowLayoutSetting";
 
 const ITEMS: ReadonlyArray<SettingsSearchItem> = [
   {
@@ -139,6 +140,22 @@ describe("searchSettings", () => {
       "agent-feedback",
     ]);
     expect(available.map((item) => item.id).filter((id) => gatedIds.has(id))).toEqual([]);
+  });
+
+  it("offers the sidebar row layout only where Starcode follows it", () => {
+    const listed = (settings: Parameters<typeof showsSidebarRowLayout>[0]) =>
+      filterAvailableSettingsSearchItems({
+        hasCloudPublicConfig: false,
+        hasEnvironment: false,
+        hasProviderSettingsEnvironment: false,
+        canManageLocalBackend: false,
+        isWslSettingsRowVisible: false,
+        hasThreadAutoSettlement: false,
+        showsSidebarRowLayout: showsSidebarRowLayout(settings),
+      }).some((item) => item.id === "sidebar-row-layout");
+    expect(listed({ boringSidebarEnabled: false, boringSidebarMultilineRows: true })).toBe(false);
+    expect(listed({ boringSidebarEnabled: true, boringSidebarMultilineRows: false })).toBe(false);
+    expect(listed({ boringSidebarEnabled: true, boringSidebarMultilineRows: true })).toBe(true);
   });
 
   it("finds keybinding commands by label, command id, and default key", () => {
