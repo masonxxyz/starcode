@@ -5,6 +5,8 @@
   <p><b>Unofficial.</b> Not made, endorsed or supported by T3 Tools Inc.</p>
 </div>
 
+![Starcode with a project list on the left, a conversation in the middle and the environment on the right](starcode/docs/screenshot.webp)
+
 Starcode is a [custom frontend](https://github.com/pingdotgg/t3code/blob/main/docs/user/custom-frontends.md) for T3 Code. You keep the official app, your threads, agents and settings. Only the interface changes, and you can switch back from the menu at any time.
 
 It is [J3 Code](https://github.com/jeremy-prt/j3-code) by Jeremy, turned from a separate Mac app into something that runs inside the T3 Code app on macOS, Windows and Linux.

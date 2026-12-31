@@ -8,7 +8,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d); mkdir "$tmp/user"
 server=
-trap '[ -z "$server" ] || kill $server; rm -rf "${tmp:?}"' EXIT
+trap '[ -z "$server" ] || { kill $server; wait $server; } 2>/dev/null; rm -rf "${tmp:?}" || true' EXIT
 
 release() { # channel version t3-version
   mkdir -p "$tmp/dist"; echo "<html>$2" > "$tmp/dist/index.html"
@@ -40,7 +40,8 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do curl -fs -o /dev/null "http://127.0.0.1:$port/
 export HOME=$tmp/user STARCODE_FEED_URL=http://127.0.0.1:$port/builds.txt STARCODE_DOWNLOAD_BASE=http://127.0.0.1:$port
 unset STARCODE_HOME
 windows=; case $(uname -s) in MINGW* | MSYS*) windows=1 ;; esac
-native() { if [ -n "$windows" ]; then cygpath -w "$1"; else (cd "$(dirname "$1")" && echo "$(pwd -P)/$(basename "$1")"); fi; }
+# The long form on Windows: its temporary folder often has a short name such as RUNNER~1.
+native() { if [ -n "$windows" ]; then cygpath -wl "$1"; else (cd "$(dirname "$1")" && echo "$(pwd -P)/$(basename "$1")"); fi; }
 stamp() { "$python" -c 'import os,sys; s=os.stat(sys.argv[1]); print(s.st_mtime_ns, s.st_size)' "$(native "$1")"; }
 
 pass=0
