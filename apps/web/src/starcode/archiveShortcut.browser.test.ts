@@ -82,6 +82,13 @@ describe("isArchiveShortcut", () => {
     expect(press('<button data-focus></button><div role="dialog" hidden>Closed</div>')).toBe(true);
   });
 
+  it("still archives while a notification shows", () => {
+    for (const role of ["dialog", "alertdialog"]) {
+      const toast = `<div role="${role}" aria-modal="false">Saved</div>`;
+      expect(press(`<button data-focus></button>${toast}`)).toBe(true);
+    }
+  });
+
   it("does nothing when something else handled the keys", () => {
     expect(press("<button data-focus></button>", {}, (event) => event.preventDefault())).toBe(
       false,

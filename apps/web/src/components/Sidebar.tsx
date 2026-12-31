@@ -283,7 +283,11 @@ import { stackedThreadToast, toastManager } from "./ui/toast";
 import { titleRegenerationToast } from "./threadTitleRegenerationToast";
 import { copyThreadReference } from "../lib/copyThreadReference";
 import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
-import { blockConfirmationShortcut, isInsideKeybindingCapture } from "../shortcuts/dispatcher";
+import {
+  blockConfirmationShortcut,
+  isInsideKeybindingCapture,
+  registerCommands,
+} from "../shortcuts/dispatcher";
 import { Button } from "./ui/button";
 import { SidebarContent, SidebarGroup, useSidebarMobile } from "./ui/sidebar";
 import {
@@ -3662,9 +3666,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds the window keydown listener for ⌘⇧⌫ while the sidebar is mounted
   useEffect(() => {
-    // Not in the capture phase, so whatever handles the keys first marks the event.
-    window.addEventListener("keydown", handleArchiveShortcut);
-    return () => window.removeEventListener("keydown", handleArchiveShortcut);
+    // An observer hears the keys last, so a shortcut the user set on them goes first.
+    const observe = (event: KeyboardEvent, consumed: boolean) => {
+      if (!consumed) handleArchiveShortcut(event);
+    };
+    return registerCommands({}, { observe });
   }, [handleArchiveShortcut]);
 
   const handleThreadContextMenu = useStableCallback(

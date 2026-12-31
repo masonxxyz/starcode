@@ -73,3 +73,24 @@ it("keeps custom thread shortcuts working after the composer takes focus", async
   await userEvent.keyboard("{Meta>}1{/Meta}");
   expect(app.router.history.location.pathname).toBe(path(second.id));
 });
+
+it("Starcode: archives the open thread from the page, not from the empty message box", async () => {
+  using _environment = installFakeEnvironment([
+    threadWithHistory("thread-a", 1),
+    threadWithHistory("thread-b", 1),
+  ]);
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
+  await page.viewport(1400, 900);
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/thread-a`);
+  const listed = (id: string) =>
+    document.querySelector(`[data-sidebar-row="${ENVIRONMENT_ID}:${id}"]`) !== null;
+  await expect.poll(() => listed("thread-a")).toBe(true);
+  const keys = "{Control>}{Shift>}{Backspace}{/Shift}{/Control}";
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard(keys);
+  expect(listed("thread-a")).toBe(true);
+  (document.activeElement as HTMLElement).blur();
+  await userEvent.keyboard(keys);
+  await expect.poll(() => listed("thread-a")).toBe(false);
+  expect(listed("thread-b")).toBe(true);
+});

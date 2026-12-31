@@ -1,6 +1,7 @@
 const TYPING = 'input, textarea, [contenteditable]:not([contenteditable="false"]), .xterm';
+// As T3's workspaceFocus.ts: a notification is a dialog that is not modal, and blocks nothing.
 const OPEN_DIALOG =
-  '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"], [aria-modal="true"], dialog[open]';
+  '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"]:not([aria-modal="false"]), [aria-modal="true"], dialog[open]';
 
 /**
  * Whether `event` is the shortcut that archives the open thread (⌘⇧⌫, Ctrl+Shift+Backspace). The
