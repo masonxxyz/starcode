@@ -8,6 +8,7 @@ import {
   type SidebarListMarker,
   type SidebarSection,
 } from "./Sidebar.logic";
+import { inboxSectionOfMarker, indexInOrder } from "../starcode/inboxDrop";
 
 const stationary = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
 const hidden = { ...stationary, scaleY: 0 };
@@ -23,6 +24,8 @@ function offsetBy(y: number) {
   return offset;
 }
 type Row = Exclude<SidebarListItem, { kind: "marker" }>;
+/** The title of an Inbox section, which moves with the active rows. */
+type Title = Extract<SidebarListItem, { kind: "marker" }>;
 type Layout = Parameters<SortingStrategy>[0];
 const isShelfHeader = (item: SidebarListItem | undefined) =>
   item?.kind === "marker" &&
@@ -181,6 +184,8 @@ export function createSidebarSortingStrategy(input: {
   items: readonly SidebarListItem[];
   enabled?: boolean;
   settledOrder: readonly string[];
+  /** The Inbox's row ids as the drop leaves them. Empty where rows go to the slot under the drag. */
+  inboxOrder?: readonly string[];
   settledExpanded: boolean;
   settledVisibleCount?: number;
   routeThreadKey?: string | null;
@@ -208,7 +213,7 @@ export function createSidebarSortingStrategy(input: {
         block.push(item);
       }
     }
-    const groups: Record<SidebarSection, Row[]> = {
+    const groups: Record<SidebarSection, (Row | Title)[]> = {
       pinned: [],
       active: [],
       working: [],
@@ -224,9 +229,10 @@ export function createSidebarSortingStrategy(input: {
           const height = rects[index]?.height;
           if (height) headerScale ??= height / 32;
         }
+        if (inboxSectionOfMarker(item.marker)) groups.active.push(item);
         continue;
       }
-      if (item.kind === "thread" && item.hidden) continue;
+      if (item.hidden) continue;
       // Rows under a group heading have their own height.
       if (item.kind === "thread" && item.group === undefined) {
         if (item.section === "pinned" || item.section === "active" || item.section === "working")
@@ -255,25 +261,27 @@ export function createSidebarSortingStrategy(input: {
     slimHeight ??= 36 * scale;
     const group = groups[target.section];
     const order = target.section === "settled" ? input.settledOrder : target.rows;
+    const inboxOrder = target.section === "active" ? (input.inboxOrder ?? []) : [];
     const ranks = new Map(order.map((key, index) => [key, index]));
     const rank = ranks.get(active.key) ?? Number.POSITIVE_INFINITY;
     // The settled order has no headings. There, a thread that sorts first in a group goes above it.
     let index = group.findIndex(
       (item) =>
-        (ranks.get(item.key) ?? (item.kind === "group" ? -1 : Number.POSITIVE_INFINITY)) > rank,
+        (ranks.get(sidebarListItemId(item)) ??
+          (item.kind === "group" ? -1 : Number.POSITIVE_INFINITY)) > rank,
     );
     const heading = group[index - 1];
     if (target.section === "settled" && heading?.kind === "group" && heading.group !== target.group)
       index -= 1;
+    if (inboxOrder.length > 0)
+      index = indexInOrder(group.map(sidebarListItemId), inboxOrder, active.key);
     group.splice(
       index < 0 ? group.length : index,
       0,
-      ...block.flatMap((item) =>
-        item.kind === "thread" && item.hidden ? [] : [{ ...item, section: target.section }],
-      ),
+      ...block.flatMap((item) => (item.hidden ? [] : [{ ...item, section: target.section }])),
     );
     const settledOrder = (
-      input.settledOrder.length > 0 ? input.settledOrder : groups.settled.map((item) => item.key)
+      input.settledOrder.length > 0 ? input.settledOrder : groups.settled.map(sidebarListItemId)
     ).filter((key) => key !== active.key || target.section === "settled");
     const visible = input.settledExpanded
       ? settledOrder.slice(0, input.settledVisibleCount ?? settledOrder.length)
@@ -289,8 +297,8 @@ export function createSidebarSortingStrategy(input: {
     const projected: SidebarListItem[] = [];
     const marker = (name: SidebarListMarker) => projected.push({ kind: "marker", marker: name });
     const section = (name: "active" | "settled") => {
-      if (groups[name].length > 0) projected.push(...groups[name]);
-      else marker(`${name}-placeholder`);
+      if (!groups[name].some((item) => item.kind !== "marker")) marker(`${name}-placeholder`);
+      projected.push(...groups[name]);
     };
     marker("pinned-header");
     projected.push(...groups.pinned);

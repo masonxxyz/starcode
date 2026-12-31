@@ -2,7 +2,13 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
-import { nestSubchats, subchatParents, subchatRows, type SubchatParents } from "./subchats";
+import {
+  keptUnderFold,
+  nestSubchats,
+  subchatParents,
+  subchatRows,
+  type SubchatParents,
+} from "./subchats";
 
 const LOCAL = EnvironmentId.make("local");
 const LAPTOP = EnvironmentId.make("laptop");
@@ -38,13 +44,13 @@ const rowsOf = (
   keys: readonly string[],
   edges: Record<string, string>,
   collapsed: readonly string[] = [],
-  openKey: string | null = null,
+  kept: readonly string[] = [],
 ) =>
   subchatRows(keys, {
     parents: parentsOf(edges),
     containerOf: oneList,
     collapsed: new Set(collapsed),
-    openKey,
+    kept: new Set(kept),
   });
 
 describe("subchatParents", () => {
@@ -139,8 +145,18 @@ describe("subchatRows", () => {
   });
 
   it("keeps the open thread, under its closest shown ancestor", () => {
-    const { rows, hidden } = rowsOf(keys, edges, ["a"], "g");
+    const { rows, hidden } = rowsOf(keys, edges, ["a"], ["g"]);
     expect([...hidden]).toEqual(["c1", "c2"]);
     expect(rows.get("g")).toMatchObject({ parent: "a", rails: [] });
+  });
+
+  it("keeps a child that waits for an answer or an approval, and hides it once answered", () => {
+    const calm = { hasPendingApprovals: false, hasPendingUserInput: false };
+    const hiddenWith = (threads: ReadonlyArray<readonly [string, typeof calm]>) => [
+      ...rowsOf(keys, edges, ["a"], [...keptUnderFold(keys, "x", new Map(threads))]).hidden,
+    ];
+    expect(hiddenWith([["c1", { ...calm, hasPendingApprovals: true }]])).toEqual(["g", "c2"]);
+    expect(hiddenWith([["g", { ...calm, hasPendingUserInput: true }]])).toEqual(["c1", "c2"]);
+    expect(hiddenWith([["c1", calm]])).toEqual(["c1", "g", "c2"]);
   });
 });

@@ -17,7 +17,9 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "../ui/menu";
+import { SortableSidebarMarker } from "../sidebar/SidebarListMarkers";
 import { CollapsibleSectionHeader } from "../ui/collapsible-section-header";
+import type { InboxTitleMarker } from "../../starcode/inboxDrop";
 import { COULEURS_NUAGE } from "./affichageSidebar.logic";
 
 const Choix = Schema.Record(Schema.String, Schema.String);
@@ -148,26 +150,35 @@ export function TitreSection({
   titre,
   nombre,
   id,
+  marker,
   replie,
   onBascule,
 }: {
   readonly titre: string;
   readonly nombre: number;
   readonly id: string;
+  /** Set for a title among the active rows: it moves with them while a row is dragged. */
+  readonly marker?: InboxTitleMarker;
   readonly replie: boolean;
   readonly onBascule: () => void;
 }) {
-  return (
-    <li className="mx-0.5 mt-3 mb-0.5 list-none first:mt-0">
-      <CollapsibleSectionHeader
-        dense
-        data-sidebar-row={`shelf:${id}`}
-        expanded={!replie}
-        onClick={onBascule}
-        accessory={<span className="font-normal tabular-nums">{nombre}</span>}
-      >
-        {titre}
-      </CollapsibleSectionHeader>
-    </li>
+  const entete = (
+    <CollapsibleSectionHeader
+      dense
+      data-sidebar-row={`shelf:${id}`}
+      expanded={!replie}
+      onClick={onBascule}
+      accessory={<span className="font-normal tabular-nums">{nombre}</span>}
+    >
+      {titre}
+    </CollapsibleSectionHeader>
+  );
+  return marker ? (
+    // Padding, not margin: the drag measures the box, and must count all of the title's height.
+    <SortableSidebarMarker marker={marker} className="mx-0.5 pt-3 pb-0.5">
+      {entete}
+    </SortableSidebarMarker>
+  ) : (
+    <li className="mx-0.5 mt-3 mb-0.5 list-none first:mt-0">{entete}</li>
   );
 }
