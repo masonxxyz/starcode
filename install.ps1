@@ -85,6 +85,11 @@ param(
     $old = Join-Path $root '.old'
     $previous = Join-Path $root 'previous'
     (Get-Item -LiteralPath (Join-Path $new 'index.html')).LastWriteTime = Get-Date
+    if ((Test-Path -LiteralPath $old) -and (Test-Path -LiteralPath $app)) {
+      # The reload closed the terminal of the last update before it was done here.
+      Remove-Folder $previous
+      [IO.Directory]::Move($old, $previous)
+    }
     Remove-Folder $old
     if (Test-Path -LiteralPath $app) {
       $moved = $false
@@ -168,13 +173,15 @@ To go back at any time: View > Restore Bundled Frontend.
       return
     }
 
-    Write-Host "Downloading Starcode $($build.Version), made for T3 Code $($build.T3)..."
+    # The app runs this command and shows lines with this prefix as progress.
+    Write-Host "starcode: Downloading $($build.Version) for T3 Code $($build.T3)"
     $zip = Join-Path $script:work 'build.zip'
     try { Invoke-WebRequest -UseBasicParsing -Uri "$downloadBase/v$($build.Version)/starcode-$($build.Version).zip" -OutFile $zip }
     catch { throw "could not download Starcode $($build.Version)" }
     if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $build.Sha256) {
       throw 'the download does not match its checksum. Nothing was changed'
     }
+    Write-Host "starcode: Installing $($build.Version)"
     $new = Join-Path $script:work 'new'
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     try { [IO.Compression.ZipFile]::ExtractToDirectory($zip, $new) } catch { throw 'could not unpack the download' }
@@ -190,8 +197,8 @@ To go back at any time: View > Restore Bundled Frontend.
     # Windows blocks .ps1 files by default. This makes `starcode update` work without a policy change.
     Set-Content -LiteralPath (Join-Path $root 'starcode.cmd') -Encoding Ascii -Value @(
       '@powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0starcode.ps1" %*')
-    Set-Build $newApp
     Set-Content -LiteralPath $channelFile -Value $build.Channel
+    Set-Build $newApp
     if ($current) { Write-Host "Updated Starcode from $current to $($build.Version)." }
     else { Write-Host "Installed Starcode $($build.Version)." }
     if ($firstInstall) { Write-NextSteps }

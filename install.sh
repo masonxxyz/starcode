@@ -17,8 +17,9 @@ TAB=$(printf '\t')
 WORK=
 LOCKED=
 
-say() { printf '%s\n' "$*"; }
-# The app reads this prefix to show the reason. Keep it.
+say() { printf '%s\n' "$*" || true; }
+# The app runs this command and reads both prefixes: steps show as progress, errors as the reason.
+step() { printf 'starcode: %s\n' "$*"; }
 die() { printf 'starcode: error: %s\n' "$*" >&2; exit 1; }
 
 cleanup() {
@@ -127,6 +128,8 @@ in_channel() { # channel, versions on stdin: keeps the newest of that channel
 # T3 Code reloads its window once the new index.html is there. The folder stays a real one:
 # T3 Code trusts the folder you chose, and would refuse a link that starts pointing elsewhere.
 swap_in() {
+  # The reload can close the terminal this runs in. Finish anyway.
+  trap '' HUP PIPE
   touch "$1/index.html"
   rm -rf "${HOME_DIR:?}/.old"
   [ ! -d "$HOME_DIR/app" ] || mv "$HOME_DIR/app" "$HOME_DIR/.old"
@@ -222,9 +225,10 @@ LINE
     return
   fi
 
-  say "Downloading Starcode $version, made for T3 Code $built_for..."
+  step "Downloading $version for T3 Code $built_for"
   fetch "$DOWNLOAD_BASE/v$version/starcode-$version.tar.gz" "$WORK/build.tar.gz" || die "could not download Starcode $version"
   [ "$(sha256 "$WORK/build.tar.gz")" = "$sum" ] || die "the download does not match its checksum. Nothing was changed"
+  step "Installing $version"
   mkdir "$WORK/new"
   tar -xzf "$WORK/build.tar.gz" -C "$WORK/new" || die "could not unpack the download"
   if [ ! -s "$WORK/new/app/index.html" ] || [ ! -s "$WORK/new/cli/starcode" ] ||
@@ -237,13 +241,12 @@ LINE
   cp "$WORK/new/cli/starcode" "$HOME_DIR/bin/.starcode.new"
   chmod 755 "$HOME_DIR/bin/.starcode.new"
   mv -f "$HOME_DIR/bin/.starcode.new" "$HOME_DIR/bin/starcode"
-  swap_in "$WORK/new/app"
   say "$channel" > "$HOME_DIR/channel"
-
   link=$HOME/.local/bin/starcode
   if [ -z "${STARCODE_HOME:-}" ] && [ -d "$HOME/.local/bin" ] && { [ -L "$link" ] || [ ! -e "$link" ]; }; then
     ln -sf "$HOME_DIR/bin/starcode" "$link"
   fi
+  swap_in "$WORK/new/app"
   if [ -n "$current" ]; then say "Updated Starcode from $current to $version."
   else say "Installed Starcode $version."
   fi

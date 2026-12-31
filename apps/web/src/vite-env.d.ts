@@ -18,8 +18,9 @@ interface ImportMetaEnv {
   readonly VITE_RELAY_OTLP_TRACES_TOKEN: string;
   readonly T3CODE_DESKTOP_UPDATE_REPOSITORY: string;
   readonly APP_VERSION: string;
-  /** Undefined in development builds. */
-  readonly STARCODE_VERSION?: string;
+  /** Empty in development builds. */
+  readonly STARCODE_VERSION: string;
+  readonly STARCODE_CHANNEL: string;
 }
 
 interface ImportMeta {
