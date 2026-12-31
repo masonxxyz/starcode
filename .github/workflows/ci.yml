@@ -1,0 +1,34 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, nightly]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      t3: ${{ steps.version.outputs.t3 }}
+      channel: ${{ steps.version.outputs.channel }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: version
+        run: |
+          starcode/tools/version.sh | tee -a "$GITHUB_OUTPUT"
+          if starcode/tools/version.sh | grep -q -- '^t3=.*-nightly'; then echo channel=nightly; else echo channel=stable; fi >> "$GITHUB_OUTPUT"
+  verify:
+    needs: version
+    uses: ./.github/workflows/verify.yml
+    with:
+      ref: ${{ github.sha }}
+      channel: ${{ needs.version.outputs.channel }}
+      t3: ${{ needs.version.outputs.t3 }}
+      version: ${{ needs.version.outputs.t3 }}-starcode.0
