@@ -4,7 +4,8 @@
 # Used by sync.sh and sync-j3.sh.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-mapfile -t drop < <(grep -vE '^(#|$)' starcode/tools/vendor-drop.txt; echo j3)
+drop=(j3)
+while IFS= read -r path; do drop+=("$path"); done < <(grep -vE '^(#|$)' starcode/tools/vendor-drop.txt)
 GIT_INDEX_FILE=$(mktemp -u); export GIT_INDEX_FILE
 trap 'rm -f "$GIT_INDEX_FILE"' EXIT
 git read-tree "$1"

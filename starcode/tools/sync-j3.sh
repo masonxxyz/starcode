@@ -16,7 +16,7 @@ for commit in $(git rev-list --first-parent --reverse "$last..$head"); do
   [ "$tree" != "$(git rev-parse "$parent^{tree}")" ] || [ ${#merged[@]} -gt 0 ] || continue
   parent=$(printf '%s\n\nJ3-Code-Commit: https://github.com/jeremy-prt/j3-code/commit/%s\n' "$(git log -1 --format=%B "$commit")" "$commit" |
     GIT_AUTHOR_NAME=$(git log -1 --format=%an "$commit") GIT_AUTHOR_EMAIL=$(git log -1 --format=%ae "$commit") \
-    GIT_AUTHOR_DATE=$(git log -1 --format=%aI "$commit") git commit-tree "$tree" -p "$parent" "${merged[@]}")
+    GIT_AUTHOR_DATE=$(git log -1 --format=%aI "$commit") git commit-tree "$tree" -p "$parent" ${merged[@]+"${merged[@]}"})
 done
 git update-ref refs/heads/vendor/j3 "$parent"
 if [ "$start" = "$parent" ]; then echo 'Nothing new in J3 Code.'; exit; fi
