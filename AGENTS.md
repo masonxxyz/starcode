@@ -32,6 +32,17 @@ Starcode is a custom frontend for the official T3 Code desktop app: `apps/web` o
 | `vendor/j3`                             | J3 Code's commits, with their author                                                                                   |
 | `channels`                              | what installed copies read: `builds.txt` (installers) and `channels.json` (app)                                        |
 
+`candidate/stable` and `candidate/nightly` exist only while a release is being tested. If one stays behind, that release failed, and the issue it opened says why.
+
+`channels` has no history in common with the rest. The Release workflow writes it. If it is ever lost, make an empty one and run Release for both channels:
+
+```sh
+git switch --orphan channels
+echo '{"schema":1,"channels":{}}' > channels.json
+printf '# channel\tversion\tt3Version\tsha256 tar.gz\tsha256 zip\n' > builds.txt
+git add channels.json builds.txt && git commit -m 'chore: start the channels feed' && git push -u origin channels
+```
+
 T3 Code's real history is not here because it is large and holds its brand assets. The vendor commits give git a common ancestor, so an update is a normal merge.
 
 ## Releases

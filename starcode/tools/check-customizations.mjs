@@ -1,4 +1,5 @@
-// Checks that every change listed in CUSTOMIZATIONS.md is still in the code.
+// Checks that every change listed in CUSTOMIZATIONS.md is still in the code, and that no T3 logo is.
+import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
@@ -21,6 +22,14 @@ for (const line of list.split("\n")) {
   if (!NodeFS.existsSync(path) || !NodeFS.readFileSync(path, "utf8").includes(marker))
     missing.push(`${change} (${file}, marker ${marker})`);
 }
+// T3's wordmark is a trademark, and an update of T3 Code can bring it back in a new file.
+const wordmark = NodeChildProcess.spawnSync(
+  "git",
+  ["grep", "-lF", "M33.4509 93V47.56", "--", ".", ":!starcode/tools"],
+  { cwd: root, encoding: "utf8" },
+);
+for (const file of (wordmark.stdout ?? "").split("\n").filter(Boolean))
+  missing.push(`T3's wordmark is in ${file}`);
 if (entries.length === 0) throw new Error("CUSTOMIZATIONS.md lists no customization");
 
 for (const problem of missing) console.error(`MISSING: ${problem}`);

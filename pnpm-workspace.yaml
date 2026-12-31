@@ -267,6 +267,8 @@ packageExtensions:
     peerDependencies:
       expo-image: "*"
 
+# Starcode: most of these patches are for apps we do not carry.
+allowUnusedPatches: true
 patchedDependencies:
   # Mobile's GB18030 TextDecoder polyfill imports these typings; their unused Node reference would
   # give the React Native program Node's globals.

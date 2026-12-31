@@ -1,5 +1,9 @@
 name: Set up Starcode
 description: Installs Vite+, Node.js, pnpm and the workspace dependencies.
+inputs:
+  frozen-lockfile:
+    description: Set to false to let the install update pnpm-lock.yaml
+    default: "true"
 runs:
   using: composite
   steps:
@@ -9,4 +13,4 @@ runs:
         cache: true
         run-install: false
     - shell: bash
-      run: vp install --frozen-lockfile
+      run: vp install ${{ inputs.frozen-lockfile == 'true' && '--frozen-lockfile' || '--no-frozen-lockfile' }}

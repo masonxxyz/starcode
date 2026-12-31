@@ -49,7 +49,14 @@ The updater picks the newest build that fits the T3 Code version you have, check
 | `starcode status`                   | Show what is installed and where       |
 | `starcode uninstall`                | Remove Starcode                        |
 
-If your terminal does not know `starcode`, use `~/.starcode/bin/starcode`. On Windows it is `%LOCALAPPDATA%\Starcode\starcode.cmd`, with `-Channel nightly`.
+If your terminal does not know `starcode`, use `~/.starcode/bin/starcode`. On Windows, use PowerShell:
+
+```powershell
+& "$env:LOCALAPPDATA\Starcode\starcode.cmd" update                    # or rollback, status, uninstall
+& "$env:LOCALAPPDATA\Starcode\starcode.cmd" update -Channel nightly
+```
+
+On Linux, the installer finds T3 Code on its own if it came from the `.deb` package. With an AppImage, the AUR or Nix it cannot see which version you have, and gives you the newest stable build. If you use T3 Code Nightly that way, run `starcode update --channel nightly` once.
 
 New T3 Code releases are merged, tested and published here automatically. If one needs work by hand, you keep the last good build until it is ready.
 

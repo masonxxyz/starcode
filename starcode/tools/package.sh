@@ -13,11 +13,11 @@ mkdir -p "$stage/app" "$stage/cli" "$2"
 cp -R "$1/." "$stage/app/"
 install -m 755 "$repo/install.sh" "$stage/cli/starcode"
 install -m 644 "$repo/install.ps1" "$stage/cli/starcode.ps1"
-cp "$repo/LICENSE" "$repo/NOTICE.md" "$stage/"
+cp "$repo/LICENSE" "$repo/NOTICE.md" "$stage/app/"
 out=$(cd "$2" && pwd)/starcode-$version
 # Same input, same archive: fixed order, times and owners.
 find "$stage" -exec touch -h -d "@${SOURCE_DATE_EPOCH:-1767225600}" {} +
-tar -C "$stage" --sort=name --owner=0 --group=0 --numeric-owner -cf - LICENSE NOTICE.md app cli | gzip -n9 > "$out.tar.gz"
-rm -f "$out.zip"; (cd "$stage" && find LICENSE NOTICE.md app cli | LC_ALL=C sort | zip -q -X -9 "$out.zip" -@)
+tar -C "$stage" --sort=name --owner=0 --group=0 --numeric-owner -cf - app cli | gzip -n9 > "$out.tar.gz"
+rm -f "$out.zip"; (cd "$stage" && find app cli | LC_ALL=C sort | zip -q -X -9 "$out.zip" -@)
 sum() { sha256sum "$1" | cut -d' ' -f1; }
 printf '%s\t%s\t%s\t%s\t%s\n' "$(field "$1" channel)" "$version" "$(field "$1" t3Version)" "$(sum "$out.tar.gz")" "$(sum "$out.zip")"
