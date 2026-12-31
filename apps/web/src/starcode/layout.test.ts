@@ -36,6 +36,13 @@ describe("Starcode's layout", () => {
     );
   });
 
+  it("undoes to the user's own settings after it was applied twice", () => {
+    const previous = rememberLayout(settings);
+    const changed = { ...withStarcodeLayout(settings), persistComposerContextStrip: false };
+    const again = rememberLayout(changed, previous);
+    expect(withoutStarcodeLayout(withStarcodeLayout(changed), again)).toEqual(settings);
+  });
+
   it("undoes what an older Starcode remembered, which did not name the row under the composer", () => {
     const { persistComposerContextStrip: _, ...older } = rememberLayout(settings);
     expect(withoutStarcodeLayout(withStarcodeLayout(settings), older)).toEqual({

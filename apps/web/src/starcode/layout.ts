@@ -53,12 +53,17 @@ export function usesStarcodeLayout(settings: LayoutSettings): boolean {
   );
 }
 
-export function rememberLayout(settings: LayoutSettings): PreviousLayout {
+/** `earlier` is what was remembered when the layout was applied before, and not undone since. */
+export function rememberLayout(
+  settings: LayoutSettings,
+  earlier: PreviousLayout | null = null,
+): PreviousLayout {
+  const own = earlier === null ? settings : withoutStarcodeLayout(settings, earlier);
   return {
-    boringSidebarEnabled: settings.boringSidebarEnabled,
-    boringSidebarMultilineRows: settings.boringSidebarMultilineRows,
-    persistComposerContextStrip: settings.persistComposerContextStrip,
-    threadDetailsItems: Record.map(DETAILS, (_, id) => settings.threadDetailsItems[id] ?? null),
+    boringSidebarEnabled: own.boringSidebarEnabled,
+    boringSidebarMultilineRows: own.boringSidebarMultilineRows,
+    persistComposerContextStrip: own.persistComposerContextStrip,
+    threadDetailsItems: Record.map(DETAILS, (_, id) => own.threadDetailsItems[id] ?? null),
   };
 }
 
