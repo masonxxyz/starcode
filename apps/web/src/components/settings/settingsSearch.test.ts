@@ -182,7 +182,11 @@ describe("searchSettings", () => {
   });
 
   it("offers the sidebar row layout only where Starcode follows it", () => {
-    const listed = (settings: Parameters<typeof showsSidebarRowLayout>[0], threadGroups = false) =>
+    const listed = (
+      settings: Omit<Parameters<typeof showsSidebarRowLayout>[0], "sidebarRowLayout">,
+      threadGroups = false,
+      sidebarRowLayout = {},
+    ) =>
       filterAvailableSettingsSearchItems({
         hasCloudPublicConfig: false,
         hasEnvironment: false,
@@ -190,7 +194,10 @@ describe("searchSettings", () => {
         canManageLocalBackend: false,
         isWslSettingsRowVisible: false,
         hasThreadAutoSettlement: false,
-        showsSidebarRowLayout: showsSidebarRowLayout(settings, threadGroups),
+        showsSidebarRowLayout: showsSidebarRowLayout(
+          { ...settings, sidebarRowLayout },
+          threadGroups,
+        ),
       }).some((item) => item.id === "sidebar-row-layout");
     expect(listed({ boringSidebarEnabled: false, boringSidebarMultilineRows: true })).toBe(false);
     expect(listed({ boringSidebarEnabled: true, boringSidebarMultilineRows: false })).toBe(false);
@@ -199,6 +206,10 @@ describe("searchSettings", () => {
     expect(listed({ boringSidebarEnabled: false, boringSidebarMultilineRows: false }, true)).toBe(
       true,
     );
+    // One-line rows leave out what someone hid earlier, so they can bring it back.
+    const oneLine = { boringSidebarEnabled: true, boringSidebarMultilineRows: false };
+    expect(listed(oneLine, false, { hidden: ["projectIcon"] })).toBe(true);
+    expect(listed(oneLine, false, { hidden: [] })).toBe(false);
   });
 
   it("finds keybinding commands by label, command id, and default key", () => {

@@ -8,7 +8,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d); mkdir "$tmp/user"
 server=
-trap '[ -z "$server" ] || kill $server; rm -rf "${tmp:?}"' EXIT
+trap '[ -z "$server" ] || { kill $server; wait $server; } 2>/dev/null; rm -rf "${tmp:?}" || true' EXIT
 
 release() { # channel version t3-version
   mkdir -p "$tmp/dist"; echo "<html>$2" > "$tmp/dist/index.html"
@@ -40,7 +40,8 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do curl -fs -o /dev/null "http://127.0.0.1:$port/
 export HOME=$tmp/user STARCODE_FEED_URL=http://127.0.0.1:$port/builds.txt STARCODE_DOWNLOAD_BASE=http://127.0.0.1:$port
 unset STARCODE_HOME
 windows=; case $(uname -s) in MINGW* | MSYS*) windows=1 ;; esac
-native() { if [ -n "$windows" ]; then cygpath -w "$1"; else (cd "$(dirname "$1")" && echo "$(pwd -P)/$(basename "$1")"); fi; }
+# The long form on Windows: its temporary folder often has a short name such as RUNNER~1.
+native() { if [ -n "$windows" ]; then cygpath -wl "$1"; else (cd "$(dirname "$1")" && echo "$(pwd -P)/$(basename "$1")"); fi; }
 stamp() { "$python" -c 'import os,sys; s=os.stat(sys.argv[1]); print(s.st_mtime_ns, s.st_size)' "$(native "$1")"; }
 
 pass=0
@@ -69,7 +70,7 @@ suite() { # uses: installer, cli, app, root, c (channel flag), v (version flag)
   run 0.1.19-nightly.20261229.7000 "${cli[@]}" update; has 'says when the app is too old' 'update T3 Code too'
   run 0.1.18 "${cli[@]}" update "$v" v0.1.18-starcode.9; is 'installs a named version' 0.1.18-starcode.9
   [ "$(tr -d "\r\n" < "$root/channel")" = stable ] && ok 'takes the channel of a named version' || bad channel
-  fails 'unknown version' 0.1.18 "${cli[@]}" update "$v" 9.9.9; has 'explains an unknown version' 'starcode: error: no 9.9.9 build'
+  fails 'unknown version' 0.1.18 "${cli[@]}" update "$v" 9.9.9; has 'explains an unknown version' '9.9.9 is not published'
   fails 'unknown channel' 0.1.18 "${cli[@]}" update "$c" beta; has 'explains an unknown channel' 'starcode: error: the channel must be'
   for f in "$site"/v0.1.19-starcode.1/starcode-*; do cp "$f" "$f.good"; echo x >> "$f"; done
   fails 'changed download' 0.1.19 "${cli[@]}" update; has 'refuses a changed download' 'starcode: error: the download does not match'

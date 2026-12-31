@@ -165,7 +165,7 @@ To update, roll back or remove it from PowerShell: & "$(Join-Path $root 'starcod
     try { Invoke-WebRequest -UseBasicParsing -Uri $feedUrl -OutFile $list }
     catch { throw 'could not reach the list of builds. Check your connection and try again' }
     $build = Select-Build (Get-Content -LiteralPath $list) $name $t3 $wanted
-    if (-not $build) { throw "no $(if ($wanted) { $wanted } else { $name }) build was found" }
+    if (-not $build) { throw "Starcode $(if ($wanted) { $wanted } else { "for the $name channel" }) is not published. See https://github.com/masonxxyz/starcode/releases" }
     if ($build.Ahead) {
       Write-Host "Your T3 Code app is $t3. The oldest $name Starcode build is made for $($build.T3), so update T3 Code too."
     }
