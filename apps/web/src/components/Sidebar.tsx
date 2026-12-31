@@ -4839,7 +4839,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               marker="settled-header"
                               className={cn(
                                 snoozedThreads.length === 0 && "mt-auto",
-                                settledCount === 0 && from === null && "invisible",
+                                settledCount === 0 &&
+                                  (from === null || projectFolders !== null) &&
+                                  "invisible",
                               )}
                               label={gt({ context: "sidebar section" })`Settled`}
                               count={settledCount}

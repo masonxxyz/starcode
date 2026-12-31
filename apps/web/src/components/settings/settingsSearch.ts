@@ -1894,6 +1894,7 @@ const SETTINGS_SUBSECTIONS = {
       "working-shelf",
       "boring-sidebar",
       "boring-sidebar-multiline",
+      "hide-empty-projects",
     ],
   },
   confirmations: {
@@ -2022,6 +2023,7 @@ const SETTINGS_SUBSECTIONS = {
       "html-preview-width",
       "thread-details-items",
       "sidebar-row-layout",
+      "starcode-layout",
       "effort-display",
       "math-rendering",
       "panel-animations",
