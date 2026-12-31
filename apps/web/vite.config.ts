@@ -189,6 +189,10 @@ const browserTestProject = {
         pointerUp: async ({ page }) => {
           await page.mouse.up();
         },
+        // userEvent.wheel moves to its target first; this scrolls whatever is under the mouse.
+        pointerWheel: async ({ page }, deltaY: number) => {
+          await page.mouse.wheel(0, deltaY);
+        },
       },
     },
   },
@@ -456,9 +460,7 @@ export default defineConfig(({ command, mode }) => {
         : thirdPartyLicensesPlugin({
             bundleName: "web",
             configFile: new URL("../../third-party-licenses.config.json", import.meta.url),
-            packageManifests: [
-              { bundle: "web", path: new URL("./package.json", import.meta.url) },
-            ],
+            packageManifests: [{ bundle: "web", path: new URL("./package.json", import.meta.url) }],
           }),
       tanstackRouter({ autoCodeSplitting: true }),
       // Precompute before React Compiler, without loading GT's compiler in dev or tests (generaltranslation/gt#3093).

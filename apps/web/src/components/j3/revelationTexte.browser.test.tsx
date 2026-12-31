@@ -1,5 +1,6 @@
 import "~/index.css";
 
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import { BackgroundWorkStatus } from "../chat/AgentElapsed";
@@ -91,7 +92,11 @@ it("cale à droite l'état d'une commande dont la durée n'est pas connue", asyn
   const timing = { status: "completed", startedAt: "2026-12-25T02:00:00.000Z", completedAt: null };
   await using screen = await render(
     <div className="flex w-80" data-testid="ligne">
-      <BackgroundWorkStatus label="En cours" timing={timing as never} />
+      <BackgroundWorkStatus
+        environmentId={EnvironmentId.make("local")}
+        label="En cours"
+        timing={timing as never}
+      />
     </div>,
   );
   const etiquette = document.createRange();
