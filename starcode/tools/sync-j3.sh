@@ -9,14 +9,9 @@ last=$(git log -1 --format='%(trailers:key=J3-Code-Commit,valueonly)' vendor/j3 
 git fetch -q --no-tags --filter=blob:none "$upstream" j3
 head=$(git rev-parse FETCH_HEAD)
 git merge-base --is-ancestor "$last" "$head" || { echo "J3 Code rewrote its history after $last. Look at it by hand." >&2; exit 1; }
-mapfile -t drop < <(grep -vE '^(#|$)' starcode/tools/vendor-drop.txt; echo j3)
 start=$(git rev-parse vendor/j3) parent=$(git rev-parse vendor/j3)
 for commit in $(git rev-list --first-parent --reverse "$last..$head"); do
-  index=$(mktemp -u)
-  GIT_INDEX_FILE=$index git read-tree "$commit"
-  GIT_INDEX_FILE=$index git rm -r -q --cached --ignore-unmatch -- "${drop[@]}" >/dev/null
-  tree=$(GIT_INDEX_FILE=$index git write-tree)
-  rm -f "$index"
+  tree=$(starcode/tools/vendor-tree.sh "$commit")
   merged=(); [ "$(git rev-list --parents -n 1 "$commit" | wc -w)" -le 2 ] || merged=(-p vendor/t3-stable)
   [ "$tree" != "$(git rev-parse "$parent^{tree}")" ] || [ ${#merged[@]} -gt 0 ] || continue
   parent=$(printf '%s\n\nJ3-Code-Commit: https://github.com/jeremy-prt/j3-code/commit/%s\n' "$(git log -1 --format=%B "$commit")" "$commit" |

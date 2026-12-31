@@ -23,6 +23,7 @@ apps/marketing
 apps/mobile
 apps/mobile-nitro
 apps/server
+apps/web/public/.well-known
 apps/web/public/apple-touch-icon.png
 apps/web/public/favicon-16x16.png
 apps/web/public/favicon-32x32.png
