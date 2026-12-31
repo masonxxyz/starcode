@@ -211,7 +211,7 @@ install_build() {
   WORK=$(mktemp -d "$HOME_DIR/.work.XXXXXX")
   fetch "$FEED_URL" "$WORK/builds.txt" || die "could not reach the list of builds. Check your connection and try again"
   picked=$(choose_build "$WORK/builds.txt" "$channel" "$t3" "$wanted")
-  [ -n "$picked" ] || die "no ${wanted:-$channel} build was found"
+  [ -n "$picked" ] || die "Starcode ${wanted:-for the $channel channel} is not published. See https://github.com/masonxxyz/starcode/releases"
   fit=${picked%%"$TAB"*}
   IFS=$TAB read -r channel version built_for sum _ <<LINE
 ${picked#*"$TAB"}

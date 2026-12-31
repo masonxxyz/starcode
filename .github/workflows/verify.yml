@@ -60,6 +60,7 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=8192
       - name: Package
         run: |
+          mkdir release
           starcode/tools/package.sh apps/web/dist release | tee release/line.txt
           grep -qxF "$CHANNEL"$'\t'"$VERSION"$'\t'"$T3" <(cut -f1-3 release/line.txt)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

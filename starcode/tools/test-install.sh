@@ -69,7 +69,7 @@ suite() { # uses: installer, cli, app, root, c (channel flag), v (version flag)
   run 0.1.19-nightly.20261229.7000 "${cli[@]}" update; has 'says when the app is too old' 'update T3 Code too'
   run 0.1.18 "${cli[@]}" update "$v" v0.1.18-starcode.9; is 'installs a named version' 0.1.18-starcode.9
   [ "$(tr -d "\r\n" < "$root/channel")" = stable ] && ok 'takes the channel of a named version' || bad channel
-  fails 'unknown version' 0.1.18 "${cli[@]}" update "$v" 9.9.9; has 'explains an unknown version' 'starcode: error: no 9.9.9 build'
+  fails 'unknown version' 0.1.18 "${cli[@]}" update "$v" 9.9.9; has 'explains an unknown version' '9.9.9 is not published'
   fails 'unknown channel' 0.1.18 "${cli[@]}" update "$c" beta; has 'explains an unknown channel' 'starcode: error: the channel must be'
   for f in "$site"/v0.1.19-starcode.1/starcode-*; do cp "$f" "$f.good"; echo x >> "$f"; done
   fails 'changed download' 0.1.19 "${cli[@]}" update; has 'refuses a changed download' 'starcode: error: the download does not match'
