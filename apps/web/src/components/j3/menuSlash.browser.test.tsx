@@ -10,7 +10,7 @@ import { render } from "../../../test/render";
 import { ComposerCommandMenu, type ComposerCommandItem } from "../chat/ComposerCommandMenu";
 import { ComposerCommandMenuLayer } from "../chat/ComposerCommandMenuLayer";
 import { ScrollToEndButton } from "../chat/TimelineOverlays";
-import { rangerMenuSlash, USAGE_DE_DEPART } from "./menuSlash.logic";
+import { rangerMenuSlash, type UsageSkills } from "./menuSlash.logic";
 
 const provider = ProviderDriverKind.make("claudeAgent");
 const skills = ["j-ship", "j-resume", "j-subagent", "j-review", "j-commit", "docs"];
@@ -34,19 +34,21 @@ const ITEMS: ComposerCommandItem[] = [
   })),
 ];
 
+const DEPART = Date.UTC(2026, 11, 24);
+/** Someone who has used these skills before, most used first. */
+const USAGE: UsageSkills = Object.fromEntries(
+  ["j-ship", "j-resume", "j-subagent", "j-review", "j-commit"].map((nom, rang) => [
+    nom,
+    { fois: 5 - rang, dernier: DEPART },
+  ]),
+);
+
 function Menu({ query, onSelect }: { query: string; onSelect: () => void }) {
   const [ancre, setAncre] = useState<HTMLElement | null>(null);
   const [actif, setActif] = useState<string | null>(null);
   const formulaire = useRef<HTMLFormElement>(null);
   const trouves = ITEMS.filter((item) => item.label.includes(query));
-  const groupes = rangerMenuSlash(
-    mSource,
-    trouves,
-    USAGE_DE_DEPART,
-    null,
-    Date.UTC(2026, 11, 25),
-    query,
-  );
+  const groupes = rangerMenuSlash(mSource, trouves, USAGE, null, Date.UTC(2026, 11, 25), query);
   return (
     <div className="dark flex h-screen [--chat-composer-drawer-inset:1rem] items-end bg-background p-4 text-foreground">
       <div ref={setAncre} className="h-12 w-full rounded-full border px-6 py-3">

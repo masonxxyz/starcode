@@ -6,12 +6,14 @@ import {
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { localEnvironmentIdAtom } from "../state/primaryEnvironment";
 import { environmentServerConfigsAtom, themeServerSettingsAtom } from "../state/server";
+import {
+  defaultSetSinceFirstOpen,
+  STARCODE_DEFAULT_APPEARANCE_APPLIED_PREFIX,
+  STARCODE_DEFAULT_THEME_APPLIED_PREFIX,
+} from "../starcode/themeStorage";
 import { getThemeDefinition, singleAppearanceOf, subscribeToCustomThemes } from "../themePalette";
 import { getClientSettings, persistClientSettingsUpdate } from "./useSettings";
 import { getThemeSnapshot, setAppearanceMode, setTheme } from "./useTheme";
-
-const APPLIED_DEFAULT_THEME_STORAGE_PREFIX = "t3code:default-theme-applied:v2:";
-const APPLIED_DEFAULT_APPEARANCE_STORAGE_PREFIX = "t3code:default-appearance-applied:v1:";
 
 /** Include set time so reasserting the same theme still applies. */
 export function defaultThemeGeneration(theme: string, setAt: string): string {
@@ -71,8 +73,9 @@ function adoptDefaultTheme(): void {
   if (environmentId === null) return;
   const settings = appAtomRegistry.get(themeServerSettingsAtom);
   const { defaultTheme, defaultThemeSetAt } = settings;
+  if (!defaultSetSinceFirstOpen(defaultThemeSetAt)) return;
   const definition = getThemeDefinition(defaultTheme);
-  const storageKey = `${APPLIED_DEFAULT_THEME_STORAGE_PREFIX}${environmentId}`;
+  const storageKey = `${STARCODE_DEFAULT_THEME_APPLIED_PREFIX}${environmentId}`;
   const generation = defaultThemeToApply({
     environmentId,
     defaultTheme,
@@ -101,7 +104,8 @@ function adoptDefaultAppearance(): boolean {
   const environmentId = appAtomRegistry.get(localEnvironmentIdAtom);
   const { defaultAppearance, defaultAppearanceSetAt } =
     appAtomRegistry.get(themeServerSettingsAtom);
-  const storageKey = `${APPLIED_DEFAULT_APPEARANCE_STORAGE_PREFIX}${environmentId}`;
+  if (!defaultSetSinceFirstOpen(defaultAppearanceSetAt)) return true;
+  const storageKey = `${STARCODE_DEFAULT_APPEARANCE_APPLIED_PREFIX}${environmentId}`;
   const generation = defaultThemeToApply({
     environmentId,
     defaultTheme: defaultAppearance,

@@ -10,15 +10,41 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Starcode opens with its own theme the first time, whatever the stock one is. The stock
+         keys are only read: they say whether to start light, dark, or with the system. Tested in
+         src/starcode/themeSeed.test.ts. -->
+    <script data-starcode-theme-seed>
+      (() => {
+        try {
+          const storage = window.localStorage;
+          if (storage.getItem("starcode:theme") !== null) return;
+          const stockTheme = storage.getItem("t3code:theme");
+          const stockMode = storage.getItem("t3code:theme-appearance-mode");
+          const isMode = (value) => value === "light" || value === "dark" || value === "system";
+          const mode = isMode(stockMode)
+            ? stockMode
+            : storage.getItem("t3code:theme-follow-system") === "true"
+              ? "system"
+              : isMode(stockTheme)
+                ? stockTheme
+                : stockTheme === "t3-chat-dark"
+                  ? "dark"
+                  : "system";
+          storage.setItem("starcode:theme-appearance-mode", mode);
+          storage.setItem("starcode:first-opened-at", new Date().toISOString());
+          storage.setItem("starcode:theme", "starcode");
+        } catch {}
+      })();
+    </script>
     <script>
       (() => {
         const LIGHT_BACKGROUND = "#ffffff";
         const DARK_BACKGROUND = "#000000";
         const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
         const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
-        const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
-        const THEME_APPEARANCE_MODE_STORAGE_KEY = "t3code:theme-appearance-mode";
-        const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
+        const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "starcode:theme-follow-system";
+        const THEME_APPEARANCE_MODE_STORAGE_KEY = "starcode:theme-appearance-mode";
+        const THEME_HALVES_STORAGE_KEY = "starcode:theme-halves:v1";
         const SPLASH_COLORS = {
           light: {
             background: "#ffffff",
@@ -52,6 +78,20 @@
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
         const BUILT_IN_THEME_PALETTES = {
+          starcode: {
+            light: {
+              background: "#ffffff",
+              foreground: "#1f1f1f",
+              accent: "#1d67b8",
+              chrome: "#ffffff",
+            },
+            dark: {
+              background: "#191919",
+              foreground: "#efefef",
+              accent: "#68a9ee",
+              chrome: "#191919",
+            },
+          },
           "t3-chat": {
             light: {
               background: "oklch(0.982446 0.010114 325.653)",
@@ -143,6 +183,7 @@
           "t3-ocean",
           "t3-ember",
           "t3-iris",
+          "starcode",
         ];
         const setThemeColor = (color) => {
           for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
@@ -219,7 +260,7 @@
         };
 
         try {
-          const storedTheme = window.localStorage.getItem("t3code:theme");
+          const storedTheme = window.localStorage.getItem("starcode:theme");
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {
             "t3-chat-dark": "t3-chat",
@@ -248,7 +289,11 @@
             themeModes !== null;
           const theme = isKnownTheme && storedTheme ? storedTheme : "system";
           const isThemed = isKnownTheme && themeModes !== null;
-          const baseAppearance = customTheme ? customTheme.appearance : "light";
+          const baseAppearance = customTheme
+            ? customTheme.appearance
+            : themeId === "starcode"
+              ? "dark"
+              : "light";
           const systemMode = prefersDark ? "dark" : "light";
           const storedAppearanceMode = window.localStorage.getItem(
             THEME_APPEARANCE_MODE_STORAGE_KEY,

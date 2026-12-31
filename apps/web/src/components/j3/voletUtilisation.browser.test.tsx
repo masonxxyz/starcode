@@ -16,7 +16,11 @@ import {
 const contexte = (usedTokens: number) => (
   <ThreadDetailsContext
     usage={
-      { usedTokens, maxTokens: 400_000 } as Parameters<typeof ThreadDetailsContext>[0]["usage"]
+      {
+        usedTokens,
+        maxTokens: 400_000,
+        usedPercentage: usedTokens / 4_000,
+      } as Parameters<typeof ThreadDetailsContext>[0]["usage"]
     }
   />
 );

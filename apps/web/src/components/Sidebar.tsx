@@ -1,5 +1,6 @@
 import { useHideEmptyProjects } from "~/hooks/useHideEmptyProjects";
-import { useSubchatTree } from "./sidebar/useSubchatTree";
+import { nestSubchats, subchatParents } from "../starcode/subchats";
+import { useSubchatRows } from "../starcode/useSubchatRows";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
@@ -553,6 +554,26 @@ function routeThreadOnly(
   return routeThread === undefined ? EMPTY_THREADS : [routeThread];
 }
 
+/** Which list a row nests in: rows of T3's thread groups only nest with their own group. */
+function subchatContainersOf(
+  lists: ReadonlyArray<readonly [string, readonly EnvironmentThreadShell[]]>,
+  showsGroups: boolean,
+): (key: string) => string {
+  const containers = new Map(
+    lists.flatMap(([id, list]) =>
+      list.map(
+        (thread) =>
+          [
+            threadShellKey(thread),
+            showsGroups && thread.group ? `${id}/${thread.group.id}` : id,
+          ] as const,
+      ),
+    ),
+  );
+  // Pinned, Snoozed and Settled keep their own order, so nothing nests there.
+  return (key) => containers.get(key) ?? key;
+}
+
 /** J3: what needs an answer first, then what finished unread, then the rest. */
 function useSectionsInbox(
   threads: readonly EnvironmentThreadShell[],
@@ -674,12 +695,19 @@ function useSidebarThreads(input: {
     clockKey: `${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, workingThreads, snoozedThreads, settledThreads } = partition;
-  const sectionsInbox = useSectionsInbox(
-    partition.activeThreads,
-    routeRowThreadKey,
-    folderGroups === null,
-  );
+  const { pinnedThreads, snoozedThreads, settledThreads } = partition;
+  // Starcode: a thread that came from another one sits under it, within one folder or section.
+  const parentsOfThreads = subchatParents(threads);
+  const nest = (list: readonly EnvironmentThreadShell[], place: "parent" | "first") =>
+    nestSubchats(list, threadShellKey, {
+      parents: parentsOfThreads,
+      containerOf: subchatContainersOf([["", list]], folderGroups === null),
+      place,
+    });
+  const workingThreads = nest(partition.workingThreads, "first");
+  const inbox = useSectionsInbox(partition.activeThreads, routeRowThreadKey, folderGroups === null);
+  const sectionsInbox =
+    inbox?.map((section) => ({ ...section, fils: nest(section.fils, "parent") })) ?? null;
   const activeThreads = sectionsInbox?.flatMap(({ fils }) => fils) ?? partition.activeThreads;
   const [sectionsRepliees, basculerSection] = useSectionsRepliees();
   const sectionParFil = new Map<string, string>(
@@ -729,15 +757,13 @@ function useSidebarThreads(input: {
   const projectFolders =
     folderGroups === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
+      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((unnested) => {
+          const folder = { ...unnested, threads: nest(unnested.threads, "first") };
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
           );
-          const showAll =
-            !collapsed &&
-            (showAllFolderKeys.has(folder.group.projectKey) ||
-              folder.threads.some((t) => t.group?.name.startsWith("🎛")));
+          const showAll = !collapsed && showAllFolderKeys.has(folder.group.projectKey);
           // A closed folder previews nothing; either way the open thread stays listed.
           const previewCount = collapsed ? 0 : PROJECT_FOLDER_PREVIEW_COUNT;
           const tail = folder.threads.slice(previewCount);
@@ -778,6 +804,19 @@ function useSidebarThreads(input: {
   return {
     ...partition,
     activeThreads,
+    workingThreads,
+    parentsOfThreads,
+    subchatContainerOf: subchatContainersOf(
+      [
+        ...(projectFolders?.map(
+          ({ group, threads: rows }) => [`folder:${group.projectKey}`, rows] as const,
+        ) ??
+          sectionsInbox?.map(({ id, fils }) => [`section:${id}`, fils] as const) ??
+          []),
+        ["working", visibleWorkingThreads],
+      ],
+      projectFolders === null,
+    ),
     sectionsInbox,
     sectionParFil,
     sectionsRepliees,
@@ -1572,6 +1611,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     sectionsRepliees,
     basculerSection,
     clesRepliees,
+    parentsOfThreads,
+    subchatContainerOf,
     workingThreads,
     snoozedThreads,
     settledThreads,
@@ -1635,12 +1676,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   } = useSidebarOutlines({
     sections: [
       ["pinned", pinnedThreads],
-      [
-        "active",
-        projectFolders === null
-          ? activeThreads
-          : projectFolders.flatMap((f) => f.threads.filter((t) => t.group?.name.startsWith("🎛"))),
-      ],
+      ["active", projectFolders === null ? activeThreads : []],
       ["working", workingShelfExpanded ? visibleWorkingThreads : []],
       ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
       ["settled", settledShelfExpanded ? renderedSettledThreads : []],
@@ -1650,13 +1686,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settledThreads,
     loadedThreads: threads,
   });
-  const tree = useSubchatTree(groupOutlines, routeRowThreadKey);
-  const visibleKeys = new Set(flatKeys);
-  const orderedThreadKeys = tree.rows.size
-    ? tree.visibleKeys(
-        allOrderedThreadKeys.filter((key) => tree.rows.has(key) || visibleKeys.has(key)),
-      )
-    : flatKeys;
+  const subchats = useSubchatRows({
+    keys: flatKeys,
+    parents: parentsOfThreads,
+    containerOf: subchatContainerOf,
+    openKey: routeRowThreadKey,
+  });
+  const { orderedThreadKeys } = subchats;
   const pinnedByGroup = pinnedThreadsByGroup(threads);
   const groupPinTargets = (outline: Parameters<typeof SidebarThreadGroup>[0]["outline"]) =>
     threadGroupPinTargets(
@@ -2635,16 +2671,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
         const outline = outlines.get(key);
         if (!outline) return [{ kind: "thread", key, section }];
-        const branch = tree.order.get(outline.id);
-        if (branch)
-          return outline.members[0] === thread
-            ? branch.map((key) => ({
-                kind: "thread" as const,
-                key,
-                section,
-                group: outline.group.id,
-              }))
-            : [];
         const group = outline.group.id;
         return [
           ...(outline.members[0] === thread
@@ -2843,6 +2869,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (thread === undefined || listed === undefined) return null;
     // An unpinned member of a pinned group lists under Pinned. A drop there pins it.
     const source = listed === "pinned" && thread.pinnedAt == null ? "active" : listed;
+    // A subchat keeps its place under its parent, so a move within its own list changes nothing.
+    if (
+      source === "active" &&
+      target.section === "active" &&
+      target.group === (thread.group?.id ?? null) &&
+      subchats.rows.get(activeKey)?.parent !== undefined
+    )
+      return null;
     const plan = planSidebarThreadDrop({
       activeKey,
       activeSection: source,
@@ -3538,7 +3572,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (!(isMacPlatform(navigator.platform) ? event.metaKey && !event.ctrlKey : event.ctrlKey))
       return;
     if (event.repeat || routeThreadRef === null) return;
-    if (event.target instanceof Element && event.target.closest(".xterm")) return;
+    if (event.target instanceof Element) {
+      if (event.target.closest(".xterm")) return;
+      // In a field with text the same keys delete text.
+      const field = event.target.closest("input, textarea, [contenteditable]");
+      const text = field && "value" in field ? field.value : field?.textContent;
+      if (text) return;
+    }
     const thread = readThreadShell(routeThreadRef);
     if (!thread) return;
     event.preventDefault();
@@ -4207,21 +4247,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
                       const outline = outlines.get(threadKey);
-                      const rowVariant =
-                        outline && !folderRow && !tree.rows.has(threadKey)
-                          ? "outline"
-                          : folderRow
-                            ? folderRowsMultiline
-                              ? "folder-multiline"
-                              : "folder"
-                            : isCard
-                              ? "inbox"
-                              : "slim";
+                      const subchatRow = subchats.rows.get(threadKey);
+                      const rowVariant = outline
+                        ? "outline"
+                        : folderRow
+                          ? folderRowsMultiline
+                            ? "folder-multiline"
+                            : "folder"
+                          : isCard
+                            ? "inbox"
+                            : "slim";
                       return (
                         <MemoSortableThreadRow
                           key={threadKey}
-                          branch={tree.rows.get(threadKey)}
-                          toggleBranch={tree.toggle}
+                          branch={subchatRow}
+                          toggleBranch={subchats.toggle}
                           sortableId={threadKey}
                           contextDrag={isContextDrag}
                           sortableDisabled={
@@ -4232,7 +4272,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           thread={thread}
                           variant={rowVariant}
                           lastInGroup={
-                            outline?.collapsed === true || outline?.members.at(-1) === thread
+                            outline?.collapsed === true ||
+                            outline?.members.findLast(
+                              (member) => !subchats.hidden.has(threadShellKey(member)),
+                            ) === thread
                           }
                           followsGroupDrag={outline !== undefined && outline === draggedOutline}
                           dragInGroup={
@@ -4251,16 +4294,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           layout={rowLayout}
                           section={section}
                           navigationParent={
-                            tree.rows.get(threadKey)?.parent ??
-                            (tree.rows.has(threadKey)
-                              ? undefined
-                              : (outline?.id ??
-                                folderRow ??
-                                (section === "working" ||
-                                section === "snoozed" ||
-                                section === "settled"
-                                  ? `shelf:${section}`
-                                  : undefined)))
+                            subchatRow?.parent ??
+                            outline?.id ??
+                            folderRow ??
+                            (section === "working" || section === "snoozed" || section === "settled"
+                              ? `shelf:${section}`
+                              : undefined)
                           }
                           variantAction={
                             section === "snoozed"
@@ -4473,7 +4512,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       if (item.kind === "thread") {
                         // Folders draw active rows in their own place below.
                         if (projectFolders !== null && item.section === "active") continue;
-                        if (!item.hidden && !clesRepliees.has(item.key))
+                        if (
+                          !item.hidden &&
+                          !clesRepliees.has(item.key) &&
+                          !subchats.hidden.has(item.key)
+                        )
                           items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
                         continue;
                       }
@@ -4504,12 +4547,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               onContextMenu={handleProjectFolderContextMenu}
                             />,
                           );
-                          const localKeys = new Set(folder.threads.map(threadShellKey));
-                          for (const key of tree.visibleKeys([...localKeys])) {
-                            if (localKeys.has(key))
-                              items.push(
-                                renderThreadRow(threadByKey.get(key)!, "active", folderRow),
-                              );
+                          for (const thread of folder.threads) {
+                            if (!subchats.hidden.has(threadShellKey(thread)))
+                              items.push(renderThreadRow(thread, "active", folderRow));
                           }
                           if (showMore || folder.canShowLess) {
                             items.push(

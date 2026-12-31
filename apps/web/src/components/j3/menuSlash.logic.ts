@@ -13,15 +13,8 @@ export type UsageSkills = typeof UsageSkills.Type;
 
 export const CLE_USAGE_SKILLS = "j3:skills-utilises";
 
-const DEPART = Date.UTC(2026, 11, 24);
-/** Ordre de départ, le temps que J3 apprenne : il s'efface dès que d'autres skills servent plus. */
-export const USAGE_DE_DEPART: UsageSkills = {
-  "j-ship": { fois: 5, dernier: DEPART },
-  "j-resume": { fois: 4, dernier: DEPART },
-  "j-subagent": { fois: 3, dernier: DEPART },
-  "j-review": { fois: 2, dernier: DEPART },
-  "j-commit": { fois: 1, dernier: DEPART },
-};
+/** Nobody's skills are known in advance: the menu learns from what is used. */
+export const USAGE_DE_DEPART: UsageSkills = {};
 
 export type SectionSlash = "skills" | "commandes";
 
