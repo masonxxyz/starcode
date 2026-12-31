@@ -1,0 +1,44 @@
+# Follows T3 Code: looks for new stable and nightly releases, merges, tests and publishes them.
+name: Sync with T3 Code
+on:
+  schedule:
+    - cron: "23 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Skips the expensive part when both channels are up to date, which is most runs.
+  look:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    outputs:
+      channels: ${{ steps.look.outputs.channels }}
+    steps:
+      - id: look
+        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}" }
+        run: |
+          feed=$(gh api "repos/$REPO/contents/channels.json?ref=channels" -H 'Accept: application/vnd.github.raw+json')
+          stable=$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)
+          nightly=$(gh api 'repos/pingdotgg/t3code/releases?per_page=50' --jq '[.[] | select(.draft | not) | .tag_name | select(contains("-nightly."))][0] // empty')
+          channels=()
+          [ "$stable" = "v$(jq -r '.channels.stable.t3Version // empty' <<< "$feed")" ] || channels+=('"stable"')
+          [ -z "$nightly" ] || [ "$nightly" = "v$(jq -r '.channels.nightly.t3Version // empty' <<< "$feed")" ] || channels+=('"nightly"')
+          echo "channels=[$(IFS=,; echo "${channels[*]}")]" | tee -a "$GITHUB_OUTPUT"
+  release:
+    needs: look
+    if: needs.look.outputs.channels != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: { channel: "${{ fromJSON(needs.look.outputs.channels) }}" }
+    permissions:
+      contents: write
+      issues: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/release.yml
+    with:
+      channel: ${{ matrix.channel }}
+      sync: true

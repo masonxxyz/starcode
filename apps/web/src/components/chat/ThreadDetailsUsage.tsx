@@ -40,7 +40,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { UsageAccessDialog } from "../usage/UsageAccessDialog";
 import { AccountChip, accountInitials } from "../usage/UsageLimitsPooled";
 import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usagePagePreferences";
-import { effectiveContextWindow, formatContextWindowCompactionMessage } from "./compaction.logic";
+import { formatContextWindowCompactionMessage } from "./compaction.logic";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
@@ -118,8 +118,7 @@ export function ThreadDetailsUsage({
       driver: "members" in window ? window.members[0]?.account.driver : provider?.driver,
     })),
     ...quotas.map((quota) => ({ ...quota, driver: provider?.driver })),
-    // J3 : la limite propre à Fable n'est pas affichée ici, elle reste sur la page Utilisation.
-  ].filter(({ window }) => !/\bfable\b/i.test(window.label));
+  ];
   const groups = Object.entries(
     Arr.groupBy(rows, ({ driver, accountLabel }) => JSON.stringify([driver, accountLabel])),
   ).map(([key, group]) => {
@@ -331,15 +330,12 @@ function UsageAccessRow({
 
 /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
 export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
-  const threshold = usage.autoCompactThreshold ?? null;
-  const maxTokens = effectiveContextWindow(
-    usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null,
-    threshold,
-  );
+  const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
   const used =
-    maxTokens !== null
-      ? Math.round(Math.max(0, Math.min(100, (usage.usedTokens / maxTokens) * 100)))
+    maxTokens !== null && usage.usedPercentage !== null
+      ? Math.round(Math.max(0, Math.min(100, usage.usedPercentage)))
       : null;
+  const threshold = usage.autoCompactThreshold ?? null;
   const { inputTokens = null, cachedInputTokens = null, outputTokens = null } = usage;
   const tick =
     maxTokens !== null && threshold !== null && threshold > 0 && threshold < maxTokens

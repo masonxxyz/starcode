@@ -4,6 +4,7 @@ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import { AppRoot } from "~/AppRoot";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import { getRouter } from "~/router";
+import { LAYOUT_OFFER_ANSWERED_STORAGE_KEY } from "~/starcode/LayoutOffer";
 import { render } from "./render";
 
 type AppRouter = ReturnType<typeof getRouter>;
@@ -17,6 +18,8 @@ export async function openApp(path: string, beforeRender?: (router: AppRouter) =
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
+  // The offer's toast would cover the top right corner of every test.
+  localStorage.setItem(LAYOUT_OFFER_ANSWERED_STORAGE_KEY, "true");
   const router = getRouter(createMemoryHistory({ initialEntries: [path] }));
   await router.load();
   beforeRender?.(router);

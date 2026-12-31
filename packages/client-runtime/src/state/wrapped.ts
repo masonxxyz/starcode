@@ -72,9 +72,6 @@ export const WRAPPED_START = {
   accent: "#3B1A9E",
 } as const;
 
-export const T3_WORDMARK_PATH =
-  "M0 0";
-
 const STATUS_ORDER = ["ready", "loading", "outdated", "denied", "failed", "offline"] as const;
 
 const byShortLabel = (a: { readonly label: string }, b: { readonly label: string }) =>

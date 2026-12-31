@@ -1991,3 +1991,93 @@ describe("folder rows", () => {
     }
   });
 });
+
+describe("Starcode subchats", () => {
+  async function renderFamily(input: { boring: boolean; group?: { id: string; name: string } }) {
+    const stack = new DisposableStack();
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      boringSidebarEnabled: input.boring,
+    });
+    const home = project("home");
+    const { environmentId } = home;
+    const row = (id: string, minute: number, parent?: string) => ({
+      ...makeThreadFixture({
+        environmentId,
+        id: ThreadId.make(id),
+        projectId: home.id,
+        title: `Thread ${id}`,
+        createdAt: `2026-01-01T00:0${minute}:00.000Z`,
+        updatedAt: `2026-01-01T00:0${minute}:00.000Z`,
+        lineage: {
+          rootThreadId: ThreadId.make(parent ?? id),
+          parentThreadId: parent === undefined ? null : ThreadId.make(parent),
+          relationshipToParent: parent === undefined ? null : "fork",
+        },
+        ...(input.group ? { group: input.group } : {}),
+      } as Parameters<typeof makeThreadFixture>[0]),
+      runtime: null,
+    });
+    const threads = [
+      row("open", 9),
+      row("grandchild", 7, "child"),
+      row("child", 1, "parent"),
+      row("parent", 2),
+      row("sibling", 3, "parent"),
+    ];
+    vi.mocked(useProjects).mockReturnValue([home]);
+    vi.mocked(useQuietThreadShells).mockReturnValue(threads);
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          environmentId,
+          { environment: { capabilities: {} } } as unknown as EnvironmentServerConfig,
+        ],
+      ]),
+    );
+    vi.mocked(useThreadRouteTarget).mockReturnValue({
+      kind: "server",
+      threadRef: { environmentId, threadId: threads[0]!.id },
+    });
+    const screen = await render(
+      <SidebarProvider>
+        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+    );
+    stack.defer(() => void screen.unmount());
+    await expect.element(screen.getByText("Thread open").first()).toBeVisible();
+    const rows = () =>
+      [...screen.container.querySelectorAll<HTMLElement>("[data-thread-item]")].map((item) => ({
+        id: item.dataset.threadItem!.split(":")[1]!,
+        indent: Number.parseFloat(getComputedStyle(item).paddingInlineStart),
+      }));
+    return { stack, screen, rows };
+  }
+
+  it.each([
+    { name: "project folders", boring: true, base: 0 },
+    { name: "the inbox", boring: false, base: 0 },
+    { name: "a thread group", boring: false, base: 20, group: { id: "group-1", name: "Work" } },
+  ])("nests forks under their thread in $name", async ({ base, ...input }) => {
+    const { stack, screen, rows } = await renderFamily(input);
+    using _stack = stack;
+    const family = rows().filter(({ id }) => id !== "open");
+    expect(family.map(({ id }) => id)).toHaveLength(4);
+    expect(family[0]).toEqual({ id: "parent", indent: base });
+    const child = family.findIndex(({ id }) => id === "child");
+    expect(family[child]!.indent).toBe(base + 18);
+    expect(family[child + 1]).toEqual({ id: "grandchild", indent: base + 36 });
+
+    await userEvent.click(screen.getByRole("button", { name: "Subchats of Thread parent" }));
+    expect(rows().map(({ id }) => id)).not.toContain("child");
+    expect(rows().map(({ id }) => id)).toEqual(expect.arrayContaining(["open", "parent"]));
+  });
+});

@@ -1,5 +1,6 @@
 import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import { useGT } from "gt-react";
 import { useEffect, useRef, type RefObject } from "react";
 
 import { isCommandPaletteOpen } from "../commandPaletteBus";
@@ -12,7 +13,6 @@ import { stashDrawerTakesEscape } from "../components/chat/ComposerStashMenu";
 import {
   commandeDroiteDisponible,
   estCommandeDroiteSeule,
-  LIBELLE_COMMANDE_DROITE,
   suivreCommandeDroite,
 } from "../components/j3/commandeDroite";
 import { useClientSettings } from "../hooks/useSettings";
@@ -223,6 +223,7 @@ function dicterAvecCommandeDroite(
 }
 
 export function useDictationShortcut(input: ShortcutInput) {
+  const gt = useGT();
   const view = useOwnerWindow();
   const id = useRef(Symbol("dictation-target"));
   const subscribeKeys = input.subscribeKeys;
@@ -345,7 +346,8 @@ export function useDictationShortcut(input: ShortcutInput) {
     };
   }, [mode, subscribeKeys, view]);
 
-  if (commandeDroiteDisponible()) return LIBELLE_COMMANDE_DROITE;
+  if (commandeDroiteDisponible())
+    return gt({ context: "the right Command key on a Mac keyboard" })`Right ⌘`;
   return shortcutLabelForCommand(input.keybindings, "composer.dictation", {
     context: { terminalFocus: false, terminalOpen: input.terminalOpen },
   });

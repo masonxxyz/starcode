@@ -390,6 +390,12 @@ const SETTINGS_ROWS = [
     targetId: "appearance",
   },
   {
+    id: "starcode-layout",
+    title: msg("Starcode layout"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sidebar project folders thread details usage undo")],
+  },
+  {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
     id: "setting-appearance-contrast",
     title: msg("Contrast"),
@@ -1240,6 +1246,24 @@ const SETTINGS_ROWS = [
     to: "/settings/about",
     primaryEnvironmentOnly: true,
     searchTerms: [msg("onboarding setup first run getting started agents import projects")],
+  },
+  {
+    id: "starcode-version",
+    title: msg("Starcode version"),
+    to: "/settings/about",
+    searchTerms: [msg("About Starcode"), msg("unofficial custom frontend interface release")],
+  },
+  {
+    id: "starcode-source",
+    title: msg("Starcode on GitHub"),
+    to: "/settings/about",
+    searchTerms: [msg("About Starcode"), msg("report bug problem issue feedback source code")],
+  },
+  {
+    id: "credits",
+    title: msg("Credits"),
+    to: "/settings/about",
+    searchTerms: [msg("About Starcode"), msg("T3 Code J3 Code authors contributors thanks")],
   },
   {
     id: "privacy-policy",

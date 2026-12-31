@@ -1,0 +1,171 @@
+# Publishes one channel. Run it by hand to release what is on the branch now;
+# sync.yml calls it with `sync` to first bring in a new T3 Code release.
+name: Release
+run-name: Release ${{ inputs.channel }}
+on:
+  workflow_dispatch:
+    inputs:
+      channel: { type: choice, options: [stable, nightly], required: true, description: Channel }
+      sync:
+        { type: boolean, default: false, description: Bring in the newest T3 Code release first }
+  workflow_call:
+    inputs:
+      channel: { type: string, required: true }
+      sync: { type: boolean, default: true }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.channel }}
+
+env:
+  BRANCH: ${{ inputs.channel == 'stable' && 'main' || 'nightly' }}
+  CHANNEL: ${{ inputs.channel }}
+  CANDIDATE: candidate/${{ inputs.channel }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # pushes the candidate branch, never main or nightly
+      issues: write
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      sha: ${{ steps.decide.outputs.sha }}
+      vendor: ${{ steps.decide.outputs.vendor }}
+      t3: ${{ steps.version.outputs.t3 }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          {
+            ref: "${{ inputs.channel == 'stable' && 'main' || 'nightly' }}",
+            fetch-depth: 0,
+            persist-credentials: false,
+          }
+      - name: Local branches
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for branch in main nightly vendor/t3-stable vendor/t3-nightly; do
+            [ "$branch" = "$BRANCH" ] || git branch -f "$branch" "origin/$branch"
+          done
+      - if: inputs.sync
+        uses: ./.github/actions/setup
+      - name: Bring in the newest T3 Code
+        if: inputs.sync
+        id: sync
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git config core.hooksPath /dev/null
+          starcode/tools/sync.sh "$CHANNEL" || { code=$?; [ $code = 3 ] || exit $code; }
+      - name: Ask for help with conflicts
+        if: steps.sync.outputs.conflicts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.sync.outputs.tag }}
+          CONFLICTS: ${{ steps.sync.outputs.conflicts }}
+        run: |
+          title="Merge T3 Code into $BRANCH by hand"
+          body=$(printf 'T3 Code %s does not merge cleanly into `%s`. People keep the last good build until this is done.\n\n```sh\ngit switch %s && starcode/tools/sync.sh %s %s\n```\n\nConflicts:\n' "$TAG" "$BRANCH" "$BRANCH" "$CHANNEL" "$TAG"; tr ' ' '\n' <<< "$CONFLICTS" | sed -n 's/..*/- `&`/p')
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then gh issue edit "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+      - name: Version
+        id: version
+        if: ${{ !steps.sync.outputs.conflicts }}
+        run: starcode/tools/version.sh | tee -a "$GITHUB_OUTPUT"
+      - name: Decide
+        id: decide
+        if: ${{ !steps.sync.outputs.conflicts && (!inputs.sync || steps.sync.outputs.changed == 'true') }}
+        # The token that can write shows up here only, after everything that runs code from npm.
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          {
+            echo release=true
+            echo "sha=$(git rev-parse HEAD)"
+            echo "vendor=$(git rev-parse "vendor/t3-$CHANNEL")"
+          } >> "$GITHUB_OUTPUT"
+          git -c core.hooksPath=/dev/null push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/$CANDIDATE"
+
+  verify:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    uses: ./.github/workflows/verify.yml
+    with:
+      ref: ${{ needs.prepare.outputs.sha }}
+      channel: ${{ inputs.channel }}
+      t3: ${{ needs.prepare.outputs.t3 }}
+      version: ${{ needs.prepare.outputs.version }}
+
+  publish:
+    needs: [prepare, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.prepare.outputs.sha }}
+      T3: ${{ needs.prepare.outputs.t3 }}
+      VENDOR: ${{ needs.prepare.outputs.vendor }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: "${{ needs.prepare.outputs.sha }}", fetch-depth: 0 }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: "release-${{ inputs.channel }}", path: release }
+      - name: Sign where and from what this was built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with: { subject-path: "release/starcode-*" }
+      # No force: if someone pushed meanwhile this stops, and the next run starts from their work.
+      - name: Move the branches
+        run: git push --atomic origin "$SHA:refs/heads/$BRANCH" "$VENDOR:refs/heads/vendor/t3-$CHANNEL"
+      - name: Create the release
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match "v*$([ "$CHANNEL" = nightly ] && echo '-nightly.*')-starcode.*" "$SHA" 2>/dev/null || true)
+          {
+            echo "For T3 Code [$T3](https://github.com/pingdotgg/t3code/releases/tag/v$T3)."
+            echo
+            if [ -n "$previous" ]; then
+              git log --no-merges --format='- %s' "$previous..$SHA" --grep='^\(feat\|fix\|perf\)' | head -n 40
+              echo
+            fi
+            echo 'New here? [Install Starcode](https://github.com/masonxxyz/starcode#install). Already have it? Run `starcode update`, or use the button in the app.'
+          } > notes.md
+          flags=(--latest); [ "$CHANNEL" = stable ] || flags=(--prerelease --latest=false)
+          gh release create "v$VERSION" release/starcode-* --target "$SHA" --title "Starcode $VERSION" --notes-file notes.md "${flags[@]}"
+      - name: Tell installed copies
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          # Both channels write here, so take turns.
+          for try in 1 2 3 4 5; do
+            git fetch -q origin channels
+            git worktree add -q --force --detach ../channels origin/channels
+            node starcode/tools/publish-channels.mjs ../channels "$(cat release/line.txt)"
+            git -C ../channels commit -qam "Starcode $VERSION"
+            git -C ../channels push origin HEAD:refs/heads/channels && exit
+            git worktree remove --force ../channels; sleep $((try * 3))
+          done
+          exit 1
+
+  report:
+    needs: [prepare, verify, publish]
+    if: failure() && inputs.sync
+    runs-on: ubuntu-latest
+    permissions: { issues: write }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          T3: ${{ needs.prepare.outputs.t3 }}
+        run: |
+          title="The $CHANNEL release fails"
+          body="T3 Code ${T3:-(unknown)} did not get through the checks: $RUN. People keep the last good build until this is fixed."
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then gh issue edit "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

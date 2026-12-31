@@ -1,0 +1,379 @@
+/* Starcode's look on top of its palette. Colors come from the app's own variables, so one sheet
+   serves the light and the dark variant, and a duplicated theme with other colors. */
+
+:root {
+  /* Hover: the same neutral veil everywhere. An opaque fill disappears on the menus. */
+  --accent: color-mix(in srgb, var(--foreground) 8%, transparent) !important;
+  --starcode-line: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --starcode-shadow: rgb(0 0 0 / 55%);
+  --app-scrollbar-width: 10px !important;
+  --app-scrollbar-thumb: color-mix(in srgb, var(--foreground) 18%, transparent) !important;
+  --app-scrollbar-thumb-hover: color-mix(in srgb, var(--foreground) 32%, transparent) !important;
+}
+:root:not(.dark) {
+  --starcode-line: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --starcode-shadow: rgb(0 0 0 / 22%);
+}
+
+/* ===== Sidebar ===== */
+
+/* Drafts take one line, like threads. */
+[data-sidebar-row^="draft:"] > div {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 4px 32px 4px 10px !important;
+}
+[data-sidebar-row^="draft:"] > div > div:first-child {
+  flex: 0 0 auto !important;
+}
+[data-sidebar-row^="draft:"] > div > div:first-child > span:first-of-type {
+  display: none !important;
+}
+[data-sidebar-row^="draft:"] > div > div:first-child > span:last-child {
+  position: absolute !important;
+  right: 8px !important;
+  top: 6px !important;
+}
+[data-sidebar-row^="draft:"] > div > div:last-child {
+  flex: 1 1 0% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 20px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Rows are 30px with 2px between them, so a hovered row never touches the open one. */
+[data-thread-item] [data-sidebar-row],
+[data-sidebar-row^="folder:"] {
+  border-radius: 8px !important;
+}
+[data-thread-item] [data-sidebar-row]:not([data-testid="sidebar-row-card"]):not(.flex-col) {
+  height: 30px !important;
+  min-height: 30px !important;
+}
+li:is([data-thread-item], [data-testid="sidebar-project-folder"]):has(> [data-sidebar-row]) {
+  padding-block: 1px 0 !important;
+}
+[data-sidebar-row^="folder:"] {
+  gap: 10px !important;
+  padding-inline: 10px !important;
+  height: 30px !important;
+}
+[data-sidebar-row^="folder:"]:not([data-sidebar-row$=":more"]) > :first-child {
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 5px !important;
+}
+[data-slot="sidebar-inner"] :is(.text-sm, input) {
+  font-size: 13px !important;
+}
+/* Thread titles start under the project name, at the same place as in the inbox. */
+[data-thread-item] [data-sidebar-row][data-in-folder] {
+  padding-inline-start: 36px !important;
+}
+/* A focused row action covers the time, as it does on hover. */
+[data-thread-item] [data-sidebar-row]:not([data-testid="sidebar-row-card"]) {
+  & span:has(+ span > button[data-row-action]:focus-visible) {
+    opacity: 0;
+  }
+}
+
+/* ===== Right panel tabs ===== */
+
+/* Only the active tab has a background. */
+[data-right-panel-tabbar] {
+  background-color: transparent !important;
+  padding-left: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+[data-right-panel-tab-list] {
+  align-self: stretch !important;
+  height: 100% !important;
+}
+[data-right-panel-tab-list] [data-slot="scroll-area-viewport"],
+[data-right-panel-tab-list] [data-slot="scroll-area-viewport"] > div {
+  height: 100% !important;
+}
+[data-right-panel-tab-list] div:has(> [data-active-tab]) {
+  height: 100% !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 0 8px !important;
+}
+[data-right-panel-tab-list] [data-active-tab] {
+  height: 32px !important;
+  max-width: 200px !important;
+  border-radius: 9px !important;
+  padding: 0 8px 0 10px !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.005em;
+  box-shadow: none !important;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+[data-right-panel-tab-list] [data-active-tab] button::before {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+[data-right-panel-tab-list] [data-active-tab="false"] {
+  color: var(--muted-foreground) !important;
+  background-color: transparent !important;
+}
+[data-right-panel-tab-list] [data-active-tab="false"]:hover {
+  background-color: color-mix(in srgb, var(--foreground) 6%, transparent) !important;
+  color: var(--foreground) !important;
+}
+[data-right-panel-tab-list] [data-active-tab="true"] {
+  background-color: color-mix(in srgb, var(--foreground) 12%, transparent) !important;
+  color: var(--foreground) !important;
+}
+[data-right-panel-tab-list] [data-active-tab] > span:first-child {
+  width: 14px !important;
+  height: 14px !important;
+  opacity: 0.65;
+}
+[data-right-panel-tab-list] [data-active-tab="true"] > span:first-child,
+[data-right-panel-tab-list] [data-active-tab]:hover > span:first-child {
+  opacity: 1;
+}
+[data-right-panel-tab-list] [data-active-tab] > span:first-child svg {
+  width: 14px !important;
+  height: 14px !important;
+}
+[data-right-panel-tab-list] [data-tab-close]:hover {
+  background-color: color-mix(in srgb, var(--foreground) 14%, transparent) !important;
+}
+[data-right-panel-tabbar] button[data-add-panel-surface] {
+  margin: 0 !important;
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 7px !important;
+  color: var(--muted-foreground) !important;
+}
+[data-right-panel-tabbar] button[data-add-panel-surface]:hover {
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent) !important;
+  color: var(--foreground) !important;
+}
+[data-right-panel-tabbar] button[data-add-panel-surface] svg {
+  width: 14px !important;
+  height: 14px !important;
+  stroke-width: 1.75 !important;
+}
+
+/* ===== Browser ===== */
+
+/* Navigation row */
+[data-preview-view] [data-surface-subheader]:has([data-preview-url-input]) {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 10px !important;
+  gap: 4px !important;
+  border-bottom: 0 !important;
+  background-color: transparent !important;
+}
+[data-preview-view] [data-surface-subheader]:has([data-preview-url-input]) > div[role="group"] {
+  gap: 2px !important;
+}
+[data-preview-view] [data-surface-subheader]:has([data-preview-url-input]) [data-slot="button"] {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  border-radius: 7px !important;
+  color: var(--muted-foreground) !important;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+[data-preview-view]
+  [data-surface-subheader]:has([data-preview-url-input])
+  [data-slot="button"]:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent) !important;
+  color: var(--foreground) !important;
+}
+[data-preview-view]
+  [data-surface-subheader]:has([data-preview-url-input])
+  [data-slot="button"]:disabled {
+  opacity: 0.3 !important;
+}
+[data-preview-view] [data-surface-subheader]:has([data-preview-url-input]) svg.lucide {
+  width: 14px !important;
+  height: 14px !important;
+  stroke-width: 1.8 !important;
+}
+
+/* Address pill */
+[data-slot="input-group"]:has([data-preview-url-input]) {
+  height: 30px !important;
+  border-radius: 9px !important;
+  background-color: var(--card) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px var(--starcode-line) !important;
+  margin: 0 8px !important;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+[data-slot="input-group"]:has([data-preview-url-input]):hover {
+  background-color: color-mix(in srgb, var(--foreground) 3%, var(--card)) !important;
+}
+[data-slot="input-group"]:has([data-preview-url-input]:focus) {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ring) 60%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--ring) 14%, transparent) !important;
+}
+[data-preview-url-input] {
+  font-size: 12.5px !important;
+  letter-spacing: -0.003em !important;
+  color: var(--foreground) !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+[data-preview-url-input]:not(:focus) {
+  color: color-mix(in srgb, var(--foreground) 75%, var(--card)) !important;
+}
+[data-preview-url-input]::selection {
+  background-color: color-mix(in srgb, var(--ring) 35%, transparent) !important;
+}
+
+/* The page is a card on the canvas. */
+[data-preview-view] {
+  background-color: var(--background) !important;
+}
+[data-preview-view] [data-browser-surface-slot] {
+  inset: 0 6px 6px 6px !important;
+  width: auto !important;
+  height: auto !important;
+}
+[data-preview-viewport] {
+  border-radius: 9px !important;
+  box-shadow: 0 0 0 1px var(--starcode-line) !important;
+}
+
+/* ===== Conversation ===== */
+
+/* Text size of a conversation. Settings sets the interface, composer and code sizes. */
+.chat-markdown,
+[data-user-message-bubble] {
+  font-size: 0.875rem !important;
+  line-height: 1.5 !important;
+}
+
+/* The text fades out before the composer, or it shows through the row under it and on its sides. */
+[data-chat-canvas] .messages-timeline-scroll {
+  mask-position: top, bottom, right !important;
+  mask-repeat: no-repeat !important;
+  --starcode-fade:
+    linear-gradient(
+      to bottom,
+      transparent 0%,
+      rgb(0 0 0 / 10%) 10%,
+      rgb(0 0 0 / 30%) 24%,
+      rgb(0 0 0 / 58%) 42%,
+      rgb(0 0 0 / 82%) 62%,
+      rgb(0 0 0 / 96%) 82%,
+      black 100%
+    ),
+    linear-gradient(
+      to bottom,
+      black calc(100% - var(--chat-composer-overlay-height, 98px) - 32px),
+      transparent calc(100% - var(--chat-composer-overlay-height, 98px) + 8px)
+    ),
+    linear-gradient(black, black);
+  -webkit-mask-image: var(--starcode-fade) !important;
+  mask-image: var(--starcode-fade) !important;
+}
+[data-chat-canvas]:has([data-chat-composer-overlay])
+  .messages-timeline-scroll:not(.topbar-scroll-fade) {
+  mask-size:
+    100% 0,
+    100% 100%,
+    var(--app-scrollbar-width) 100% !important;
+}
+[data-scroll-to-end] {
+  background-color: var(--popover) !important;
+  border-color: var(--starcode-line) !important;
+}
+[data-scroll-to-end]::before {
+  display: none !important;
+}
+
+/* ===== Right side ===== */
+
+/* Without it the first details card slides under the header and loses its rounded top. */
+[data-thread-details-panel="inline"] .group\/details-items {
+  padding-top: 8px;
+}
+/* Floating details are one card: the popup draws nothing, and its sections lose their frame. */
+[data-slot="popover-popup"]:has([data-thread-details-panel="popover"]) {
+  box-shadow: none !important;
+  border: 0 !important;
+}
+[data-slot="popover-popup"]:has([data-thread-details-panel="popover"])::before {
+  display: none !important;
+}
+[data-slot="popover-popup"]:has([data-thread-details-panel="popover"])
+  [data-slot="popover-viewport"] {
+  overflow: visible !important;
+}
+[data-thread-details-panel="popover"] [data-thread-details-card] {
+  border-radius: 12px !important;
+  border-color: var(--starcode-line) !important;
+  box-shadow: 0 10px 28px -8px var(--starcode-shadow) !important;
+}
+[data-thread-details-panel="popover"] section {
+  margin: 0 !important;
+  background-color: transparent !important;
+}
+[data-thread-details-panel="popover"]
+  [data-thread-details-unit]
+  + [data-thread-details-unit]
+  > section {
+  padding-top: 0 !important;
+}
+[data-side-chat-pane] > .border-b {
+  border-color: transparent !important;
+}
+/* Terminal text stays off the edge. */
+[data-terminal-owner] > .w-full > .flex > .min-w-0:first-child {
+  padding: 6px 0 0 10px !important;
+}
+
+/* ===== Menus and scrollbars ===== */
+
+/* Nearly opaque: the text behind must not show through. */
+:is(
+  [data-slot="popover-popup"],
+  [data-slot="menu-popup"],
+  [data-slot="select-popup"],
+  [data-slot="combobox-popup"],
+  [data-slot="tooltip-popup"],
+  [data-slot="preview-card-popup"]
+) {
+  --glass-opacity: 98% !important;
+}
+[data-composer-command-drawer]::before {
+  background-color: var(--popover) !important;
+}
+/* Command menus: the selected row is plain to see. */
+[data-slot="command-item"][data-active] {
+  background-color: var(--starcode-line) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent) !important;
+  color: var(--foreground) !important;
+  --contrast-secondary-label: color-mix(in srgb, var(--foreground) 82%, var(--popover));
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent !important;
+  border-radius: 5px !important;
+  background-clip: padding-box !important;
+}

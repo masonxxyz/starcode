@@ -1,8 +1,10 @@
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts/ipc";
 
+import { STARCODE_ISSUES_URL, STARCODE_NAME, STARCODE_VERSION } from "../starcode/brand";
+
 const FALLBACK_TRIAGE_COMMAND = "npx t3 triage";
 const DOWNLOAD_URL = "https://t3.codes/download";
-const ISSUE_URL = "https://github.com/pingdotgg/t3code/issues/new";
+const ISSUE_URL = `${STARCODE_ISSUES_URL}/new`;
 const LAST_FAILURE_KEY = "t3code:boot-failed-at";
 const REPEAT_FAILURE_MS = 5 * 60_000;
 const MAX_CAUSES = 3;
@@ -116,7 +118,8 @@ export function buildErrorReport(error: unknown, environment: BootErrorEnvironme
   return [
     details,
     "",
-    `Version: ${environment.version}`,
+    `Starcode: ${STARCODE_VERSION ?? "development build"}`,
+    `T3 Code: ${environment.version}`,
     `Channel: ${environment.channel}`,
     `Surface: ${environment.surface}`,
     `Platform: ${environment.platform}`,
@@ -261,7 +264,7 @@ function mountUpdateButton(
 }
 
 export function showBootError(error: unknown) {
-  console.error("T3 Code failed to start.", error);
+  console.error("Starcode failed to start.", error);
   const bootShell = document.getElementById("boot-shell");
   if (!bootShell) return;
 
@@ -280,7 +283,7 @@ export function showBootError(error: unknown) {
   };
 
   const message = element("div", {}, [
-    element("h1", { textContent: "T3 Code failed to start" }),
+    element("h1", { textContent: `${STARCODE_NAME} failed to start` }),
     element("p", {
       textContent: offline
         ? "This browser appears to be offline. Check the connection, then reload."
@@ -354,11 +357,15 @@ export function showBootError(error: unknown) {
   );
 
   const issue = new URL(ISSUE_URL);
-  issue.searchParams.set("template", "bug_report.yml");
-  issue.searchParams.set("title", "T3 Code failed to start");
-  issue.searchParams.set("area", "apps/web");
-  issue.searchParams.set("version", `${environment.version} (${environment.channel})`);
-  issue.searchParams.set("environment", `${environment.surface}, ${environment.platform}`);
+  issue.searchParams.set("title", `${STARCODE_NAME} failed to start`);
+  issue.searchParams.set(
+    "body",
+    [
+      `Starcode: ${STARCODE_VERSION ?? "development build"}`,
+      `T3 Code: ${environment.version} (${environment.channel})`,
+      `Environment: ${environment.surface}, ${environment.platform}`,
+    ].join("\n"),
+  );
   const link = (href: string, textContent: string) =>
     element("a", { href, textContent, target: "_blank", rel: "noreferrer" });
   const nightly = environment.channel === "nightly";
@@ -378,7 +385,7 @@ export function showBootError(error: unknown) {
     element("div", {}, [
       element("p", {
         textContent:
-          "Run this on the computer that runs T3 Code. Your agent can check the local logs and help you file a bug report.",
+          "If T3 Code's own frontend fails too (in the desktop app: View > Restore Bundled Frontend), run this on the computer that runs T3 Code. Your agent can check the local logs and help you report it to the T3 team.",
       }),
       element("div", { id: "boot-error-command" }, [command, copyCommand]),
     ]),
@@ -389,7 +396,7 @@ export function showBootError(error: unknown) {
       }),
       element("div", { id: "boot-error-report" }, [
         copyDetails,
-        link(issue.href, "File a bug report on GitHub"),
+        link(issue.href, "Report it to Starcode on GitHub"),
       ]),
     ]),
   ]);

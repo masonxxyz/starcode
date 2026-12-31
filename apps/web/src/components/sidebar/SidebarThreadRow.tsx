@@ -153,6 +153,7 @@ import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
 import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
+import type { SubchatRow } from "../../starcode/subchats";
 import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
 import { useThreadRunningTerminalIds } from "../../state/terminalSessions";
 import { InlineButton } from "../ui/button";
@@ -1037,9 +1038,10 @@ type SidebarThreadRowProps = {
   /** Set once another machine is connected; rows then show which one they run on. */
   machineLocale?: EnvironmentMachineKind | undefined;
   /** Outline rows: the last row ends the group's connector line. */
-  branch?: import("./subchatTree").Branch | undefined;
-  toggleBranch?: (key: string) => void;
   lastInGroup?: boolean | undefined;
+  /** Its place among the threads it came from and the ones that came from it. */
+  branch?: SubchatRow | undefined;
+  toggleBranch?: (key: string) => void;
   /** The heading of this row's group is being dragged, and the row moves with it. */
   followsGroupDrag?: boolean | undefined;
   /** While this row is dragged: whether the drop puts it in a group. Null when it is not dragged. */
@@ -2171,6 +2173,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     // One-line rows keep Snooze in the right-click menu: hover only shows Settle.
     const showSnoozeButton = false;
     // The label only steps aside for a control that takes its place.
+    // A subchat in a thread group indents from the group's own indent, which is `ps-5`.
+    const groupIndent = (props.dragInGroup ?? outline) ? 20 : 0;
+    // The group's line runs past a subchat to the next thread of the group.
+    const groupLineEnds = props.branch ? props.branch.endsContainer : props.lastInGroup;
+    const isSubchat = (props.branch?.depth ?? 0) > 0;
     const hoverControlRenders =
       variantAction === "unsnooze"
         ? props.snoozeSupported
@@ -2185,7 +2192,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               style: {
                 ...sortableRootProps.style,
                 // J3: padding, not margin, so the theme's project frame keeps its full width.
-                paddingInlineStart: branchIndent(props.branch.depth),
+                paddingInlineStart: groupIndent + branchIndent(props.branch.depth),
               },
             }
           : {})}
@@ -2200,26 +2207,27 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           (outline || props.branch) && "relative",
         )}
       >
-        {props.branch ? (
-          <>
-            {props.branch.depth > 0 && (
-              // One opacity group: overlapping translucent lines would add up.
-              <span aria-hidden className="pointer-events-none absolute inset-0 opacity-25">
-                <span
-                  className="absolute -top-px bottom-1/2 w-2 rounded-es-md border-s border-b border-current"
-                  style={{ insetInlineStart: branchIndent(props.branch.depth) - 9 }}
-                />
-                {props.branch.rails.map((depth) => (
-                  <span
-                    key={depth}
-                    className="absolute -top-px bottom-0 border-s border-current"
-                    style={{ insetInlineStart: branchIndent(depth) - 9 }}
-                  />
-                ))}
-              </span>
-            )}
-          </>
-        ) : outline && props.dragInGroup !== false ? (
+        {props.branch && isSubchat ? (
+          // One opacity group: overlapping translucent lines would add up.
+          <span aria-hidden className="pointer-events-none absolute inset-0 opacity-25">
+            <span
+              className={cn(
+                "absolute -top-px w-2 rounded-es-md border-s border-b border-current",
+                // Two-line rows: meets the middle of the title line.
+                multiline ? "h-[calc(--spacing(4.5)+1px)]" : "bottom-1/2",
+              )}
+              style={{ insetInlineStart: groupIndent + branchIndent(props.branch.depth) - 9 }}
+            />
+            {props.branch.rails.map((depth) => (
+              <span
+                key={depth}
+                className="absolute -top-px bottom-0 border-s border-current"
+                style={{ insetInlineStart: groupIndent + branchIndent(depth) - 9 }}
+              />
+            ))}
+          </span>
+        ) : null}
+        {outline && props.dragInGroup !== false && !(isSubchat && groupLineEnds) ? (
           // One opacity group: the rail and the branch share pixels where they meet, and two
           // translucent lines add up there. It ends at the row surface.
           <span
@@ -2230,11 +2238,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               props.activeGroup ? "opacity-40" : "opacity-20",
             )}
           >
-            {props.lastInGroup ? null : (
+            {groupLineEnds ? null : (
               <span className="absolute inset-y-0 start-0 border-s border-current" />
             )}
             {/* Meets the middle of the title line at any interface font size. */}
-            <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
+            {isSubchat ? null : (
+              <span className="absolute start-0 top-0 h-[calc(--spacing(4.5)+1px)] w-full rounded-es border-s border-b border-current" />
+            )}
           </span>
         ) : null}
         <ThreadHoverCardTrigger
@@ -2292,7 +2302,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               type="button"
               aria-label={gt`Subchats of ${{ title: thread.title }}`}
               aria-expanded={!props.branch.collapsed}
-              className="absolute start-0 top-1/2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset"
+              className={cn(
+                "absolute start-0 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
+                multiline ? "top-4.5" : "top-1/2",
+              )}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation();

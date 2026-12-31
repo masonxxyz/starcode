@@ -18,6 +18,8 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { APP_DISPLAY_NAME, APP_VERSION } from "../branding";
+import { STARCODE_VERSION, T3_CODE_NAME } from "../starcode/brand";
+import { StarcodeIssuesNote } from "../starcode/StarcodeIssuesNote";
 import { AppSidebarLayout } from "../components/AppSidebarLayout";
 import { CommandPalette } from "../components/CommandPaletteHost";
 import { CustomSnoozeDialogHost, UseInAnotherAppDialogHost } from "../components/LazyRootDialogs";
@@ -43,7 +45,8 @@ import { isShellLessPage } from "../components/sidebar/mainAppLocation";
 import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoordinator";
 import { DesktopHostRequestNotice } from "../components/cloud/HostRequests";
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
-import { MajToast } from "../components/j3/MajToast";
+import { LayoutOffer } from "../starcode/LayoutOffer";
+import { StarcodeUpdates } from "../starcode/updates/StarcodeUpdates";
 import { ChatGptWelcomeCoordinator } from "../components/settings/ChatGptWelcomeCoordinator";
 import { ThemeEditorHost } from "../components/settings/ThemeEditorHost";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
@@ -244,7 +247,7 @@ function RootRouteBranch() {
   return (
     <>
       <ChatGptWelcomeCoordinator />
-      <MajToast />
+      <StarcodeUpdates />
       {/* Outside the Welcome/app branch: leaving Welcome remounts that subtree, which would drop
           an activation in flight, such as the one that opens a project from Welcome. */}
       {primaryEnvironmentAuthenticated || localEnvironmentDisabled ? (
@@ -264,6 +267,7 @@ function RootRouteBranch() {
           {primaryEnvironmentAuthenticated ? (
             <EventRouter skipInitialBootstrapNavigation={returningFromWelcome} />
           ) : null}
+          <LayoutOffer />
           {appShell}
         </FirstRunGate>
       )}
@@ -317,6 +321,9 @@ function RootRouteErrorView({ error }: ErrorComponentProps) {
           {report}
         </pre>
       </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        <StarcodeIssuesNote />
+      </p>
     </StandalonePage>
   );
 }
@@ -372,7 +379,8 @@ const MAX_ERROR_CAUSE_DEPTH = 5;
 // Use only pathname to keep query tokens off the clipboard.
 function errorReport(error: unknown, pathname: string): string {
   const lines = [
-    `${APP_DISPLAY_NAME} ${APP_VERSION}`,
+    `${APP_DISPLAY_NAME} ${STARCODE_VERSION ?? "development build"}`,
+    `${T3_CODE_NAME} ${APP_VERSION}`,
     `Path: ${pathname}`,
     `Time: ${new Date().toISOString()}`,
     "",

@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-react";
 
+import { STARCODE_THEME } from "./starcode/starcodeTheme";
 import type { MessageResolver } from "./i18n/messages";
 import {
   canonicalizeThemeDefinition as canonicalizeSharedThemeDefinition,
@@ -103,9 +104,12 @@ const OCEAN_THEME_ID = "ocean" as const;
 const EMBER_THEME_ID = "ember" as const;
 const IRIS_THEME_ID = "iris" as const;
 export const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
-export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
-export const THEME_APPEARANCE_MODE_STORAGE_KEY = "t3code:theme-appearance-mode";
-export const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
+// The choice is Starcode's own; the custom theme library above stays shared with stock.
+export {
+  STARCODE_THEME_APPEARANCE_MODE_STORAGE_KEY as THEME_APPEARANCE_MODE_STORAGE_KEY,
+  STARCODE_THEME_FOLLOW_SYSTEM_STORAGE_KEY as THEME_FOLLOW_SYSTEM_STORAGE_KEY,
+  STARCODE_THEME_HALVES_STORAGE_KEY as THEME_HALVES_STORAGE_KEY,
+} from "./starcode/themeStorage";
 const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
 
 const LEGACY_T3_CHAT_DARK_THEME_ID = "t3-chat-dark";
@@ -542,7 +546,11 @@ function applyContextChipVariables(root: HTMLElement, colors: ThemeColors): void
   }
 }
 
-const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = BUILT_IN_THEMES;
+/** Starcode's own theme first, then the stock ones. */
+export const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = [
+  STARCODE_THEME,
+  ...BUILT_IN_THEMES,
+];
 
 export function getThemeDefinition(theme: ThemePreference): ThemeDefinition | null {
   const themeId = themeIdFromPreference(theme);
