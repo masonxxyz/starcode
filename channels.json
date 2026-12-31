@@ -2,10 +2,10 @@
   "schema": 1,
   "channels": {
     "stable": {
-      "version": "0.1.18-starcode.1",
+      "version": "0.1.18-starcode.2",
       "t3Version": "0.1.18",
-      "publishedAt": "2026-12-31T23:28:30.788Z",
-      "notesUrl": "https://github.com/masonxxyz/starcode/releases/tag/v0.1.18-starcode.1"
+      "publishedAt": "2026-12-31T23:56:01.887Z",
+      "notesUrl": "https://github.com/masonxxyz/starcode/releases/tag/v0.1.18-starcode.2"
     },
     "nightly": {
       "version": "0.1.19-nightly.20261231.7098-starcode.1",
