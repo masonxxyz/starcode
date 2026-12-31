@@ -83,6 +83,8 @@ export interface SettingsSearchItem {
   /** Listed only while the hidden Labs section shows. */
   readonly hiddenOnly?: boolean;
   readonly agentFeedbackOnly?: boolean;
+  /** Starcode: only while the sidebar follows the row layout. */
+  readonly sidebarRowLayoutOnly?: boolean;
   readonly textGeneratorsOnly?: boolean;
   readonly secondary?: boolean;
   readonly requiresThreadAutoSettlement?: boolean;
@@ -106,6 +108,7 @@ export interface SettingsSearchAvailability {
   readonly hasTextGeneratorsEnvironment?: boolean;
   readonly hasPrimaryEnvironment?: boolean;
   readonly hasSecretProvidersEnvironment?: boolean;
+  readonly showsSidebarRowLayout?: boolean;
 }
 
 export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string | Msg>> = {
@@ -443,6 +446,7 @@ const SETTINGS_ROWS = [
     id: "sidebar-row-layout",
     title: msg("Sidebar thread rows"),
     to: "/settings/appearance",
+    sidebarRowLayoutOnly: true,
     searchTerms: [
       msg(
         "customize layout sidebar thread row card line branch worktree environment machine project pull request issues terminals agents hide move",
@@ -1251,7 +1255,11 @@ const SETTINGS_ROWS = [
     id: "starcode-version",
     title: msg("Starcode version"),
     to: "/settings/about",
-    searchTerms: [msg("About Starcode"), msg("unofficial custom frontend interface release")],
+    searchTerms: [
+      msg("About Starcode"),
+      msg("unofficial custom frontend interface release"),
+      msg("check for updates channel"),
+    ],
   },
   {
     id: "starcode-source",
@@ -2264,6 +2272,7 @@ export function filterAvailableSettingsSearchItems(
       (!item.deleteOldToolCallsOnly || availability.hasDeleteOldToolCallsEnvironment === true) &&
       (!item.hiddenOnly || availability.hiddenSettingsVisible === true) &&
       (!item.agentFeedbackOnly || availability.hasAgentFeedbackEnvironment === true) &&
+      (!item.sidebarRowLayoutOnly || availability.showsSidebarRowLayout === true) &&
       (!item.textGeneratorsOnly || availability.hasTextGeneratorsEnvironment === true) &&
       (!item.secretProvidersOnly || availability.hasSecretProvidersEnvironment === true),
   );

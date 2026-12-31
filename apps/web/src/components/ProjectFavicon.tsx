@@ -37,7 +37,7 @@ const DEFERRED_FAVICON_SETTLE_MS = 50;
 
 export type ProjectFaviconProject = Pick<
   EnvironmentProject,
-  "environmentId" | "workspaceRoot" | "title" | "faviconPath" | "projectIcon"
+  "environmentId" | "workspaceRoot" | "title" | "faviconPath" | "projectIcon" | "isScratch"
 >;
 
 interface ProjectFaviconProps {
@@ -73,6 +73,7 @@ function DossierProjet({
 function renderExplicitProjectIcon(
   icon: ProjectIconOverride | null | undefined,
   className?: string,
+  isScratch = false,
 ): ReactNode | null {
   if (icon?.kind === "monogram") {
     return <ProjectMonogram text={icon.text} color={icon.color} className={className} />;
@@ -83,10 +84,10 @@ function renderExplicitProjectIcon(
     );
   }
   // J3 : « Partir de zéro » prend le crayon, comme dans Claude. Le serveur enregistre l'icône d'origine.
-  if (icon?.kind === "lucide" && icon.name === "message-square-dashed") {
+  if (isScratch && icon?.kind === "lucide" && icon.name === "message-square-dashed") {
     return <SquarePenIcon aria-hidden className={cn("size-3.5 shrink-0", className)} />;
   }
-  if (icon?.kind === "lucide" && icon.name.startsWith("folder")) {
+  if (icon?.kind === "lucide" && icon.name === "folder") {
     return <DossierProjet color={icon.color} className={className} />;
   }
   if (icon?.kind === "lucide") {
@@ -108,7 +109,11 @@ function renderExplicitProjectIcon(
 }
 
 export function ProjectFavicon(input: ProjectFaviconProps) {
-  const explicit = renderExplicitProjectIcon(input.project.projectIcon, input.className);
+  const explicit = renderExplicitProjectIcon(
+    input.project.projectIcon,
+    input.className,
+    input.project.isScratch,
+  );
   if (explicit !== null) return explicit;
   if (input.defer) return <DeferredAutomaticProjectFavicon {...input} />;
   return <AutomaticProjectFavicon {...input} />;
@@ -119,7 +124,11 @@ function previewProjectIcon(input: ProjectFaviconProps): ReactNode {
     ? [input.project, ...input.fallbackProjects]
     : [input.project];
   for (const candidate of candidates) {
-    const explicit = renderExplicitProjectIcon(candidate.projectIcon, input.className);
+    const explicit = renderExplicitProjectIcon(
+      candidate.projectIcon,
+      input.className,
+      candidate.isScratch,
+    );
     if (explicit !== null) return explicit;
     const cached = projectFaviconCache.peek({
       environmentId: candidate.environmentId,

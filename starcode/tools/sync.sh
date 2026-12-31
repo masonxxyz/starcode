@@ -68,12 +68,7 @@ vendored=$(git log -1 --format=%s "$vendor")
 if [ "$vendored" != "T3 Code $tag" ] || { [ "$channel" = nightly ] && ! git merge-base --is-ancestor vendor/t3-stable "$vendor"; }; then
   git fetch -q --depth=1 --no-tags "$upstream" "refs/tags/$tag"
   source_commit=$(git rev-parse 'FETCH_HEAD^{commit}')
-  mapfile -t drop < <(grep -vE '^(#|$)' starcode/tools/vendor-drop.txt)
-  index=$(mktemp -u)
-  GIT_INDEX_FILE=$index git read-tree "$source_commit"
-  GIT_INDEX_FILE=$index git rm -r -q --cached --ignore-unmatch -- "${drop[@]}" >/dev/null
-  tree=$(GIT_INDEX_FILE=$index git write-tree)
-  rm -f "$index"
+  tree=$(starcode/tools/vendor-tree.sh "$source_commit")
   parents=(-p "$vendor")
   git merge-base --is-ancestor "vendor/t3-$other" "$vendor" || parents+=(-p "vendor/t3-$other")
   commit=$(git commit-tree "$tree" "${parents[@]}" -m "T3 Code $tag

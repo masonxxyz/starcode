@@ -497,7 +497,6 @@ import {
 import { useDraftHeroLayoutTransition } from "./chat/useDraftHeroLayoutTransition";
 import { DUREE_ACCUEIL_MS } from "./j3/departAccueil";
 import { FlecheBas } from "./j3/FlecheBas";
-import { useSuiviWorktree } from "./j3/suiviWorktree";
 import { useLocalDispatchState } from "./chat/useLocalDispatchState";
 import { draftFanoutSelectionsAtom, draftSendState } from "./chat/chatViewSend";
 import {
@@ -2767,8 +2766,7 @@ export default function ChatView(props: ChatViewProps) {
     !embedded &&
     shouldShowComposerContextStrip({
       isDraftHeroState,
-      // J3: the row under the card always shows, like Claude.
-      persistInActiveThreads: true,
+      persistInActiveThreads: settings.persistComposerContextStrip,
       hasActiveProject: activeProject !== null && !showProviderSubagentBar,
       workspaceModesOffered,
       showEnvironmentIndicator: showComposerEnvironmentIndicator,
@@ -3241,15 +3239,6 @@ export default function ChatView(props: ChatViewProps) {
     messages,
   );
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
-  useSuiviWorktree({
-    threadRef: routeThreadRef,
-    detailRef:
-      isServerThread && canOperateThread && isGitRepo && activeWorktreePath === null
-        ? routeThreadDetailRef
-        : null,
-    projectCwd: activeProjectCwd,
-    runtime: activeRuntime,
-  });
   const codexCliNotice = useCodexCliNotice({
     environmentId,
     provider: activeProviderStatus,

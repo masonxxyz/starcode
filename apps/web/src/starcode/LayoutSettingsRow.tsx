@@ -14,7 +14,7 @@ export function LayoutSettingsRow() {
     <SettingsRow
       {...searchableSetting("starcode-layout")}
       devicePreference
-      description={gt`Group the sidebar by project with one-line threads. In Thread details, show usage, context, tasks and machine load, and hide the branch and worktree, which the composer already shows. The standard T3 Code frontend shares these settings.`}
+      description={gt`Group the sidebar by project with one-line threads, and keep the branch and worktree controls below the composer. In Thread details, show usage, context, tasks and machine load, and hide the branch and worktree. The standard T3 Code frontend shares these settings.`}
       control={
         <>
           {canUndo ? (

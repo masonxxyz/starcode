@@ -52,7 +52,7 @@ import { cdp, commands, page, userEvent } from "vite-plus/test/browser";
 import "~/components/ChatView";
 import { deriveTimelineWorking } from "~/components/ChatView.logic";
 import { environmentCatalog } from "~/connection/catalog";
-import { __setClientSettingsForTests } from "~/hooks/useSettings";
+import { __setClientSettingsForTests, persistClientSettingsUpdate } from "~/hooks/useSettings";
 import { isModelPickerOpen } from "~/modelPickerVisibility";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { environmentThreadDetails } from "~/state/threads";
@@ -790,6 +790,27 @@ it("Enter on an empty prompt resumes an interrupted thread", async () => {
       expect.objectContaining({ manualContinuationOfRunId: interruptedRun.id }),
     ),
   );
+});
+
+it("the row under the composer of a started thread follows its setting", async () => {
+  // A narrow window keeps the model inside the composer.
+  await page.viewport(1100, 800);
+  const thread = threadWithHistory("context-row", 1);
+  using _environment = installFakeEnvironment([thread]);
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  const model = page.getByRole("button", { name: "GPT-5.4", exact: true });
+  await expect.element(model).toBeVisible();
+  const row = () => document.querySelector(".composer-context-tray");
+  expect(row()).toBeNull();
+
+  const keepRow = (persistComposerContextStrip: boolean) =>
+    act(() => persistClientSettingsUpdate((all) => ({ ...all, persistComposerContextStrip })));
+  await keepRow(true);
+  await vi.waitFor(() => expect(row()?.contains(model.element())).toBe(true));
+
+  await keepRow(false);
+  await vi.waitFor(() => expect(row()).toBeNull());
+  await expect.element(model).toBeVisible();
 });
 
 it("Escape in the empty composer dismisses usage limits before stopping the turn", async () => {

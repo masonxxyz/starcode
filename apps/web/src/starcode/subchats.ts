@@ -2,6 +2,8 @@ import { resolveThreadOrigin } from "@t3tools/client-runtime/thread-origin";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 
+import { attendUneReponse } from "../components/j3/affichageSidebar.logic";
+
 /** Child thread key to parent thread key. */
 export type SubchatParents = ReadonlyMap<string, string>;
 
@@ -112,15 +114,30 @@ export interface SubchatRow {
   readonly endsContainer: boolean;
 }
 
+/** The threads that a folded parent must not hide: the open one, and those that wait for the user. */
+export function keptUnderFold(
+  keys: readonly string[],
+  openKey: string | null,
+  threadByKey: ReadonlyMap<string, Parameters<typeof attendUneReponse>[0]>,
+): ReadonlySet<string> {
+  return new Set(
+    keys.filter((key) => {
+      const thread = threadByKey.get(key);
+      return key === openKey || (thread !== undefined && attendUneReponse(thread));
+    }),
+  );
+}
+
 /**
  * The rows of `keys`, which `nestSubchats` ordered and the list shows. A collapsed parent hides
- * what is under it, except the open thread, which stays listed as it does in T3's own shelves.
+ * what is under it, except the threads in `kept`: the open one, which stays listed as it does in
+ * T3's own shelves, and those that wait for the user.
  */
 export function subchatRows(
   keys: readonly string[],
   options: SubchatListOptions & {
     readonly collapsed: ReadonlySet<string>;
-    readonly openKey: string | null;
+    readonly kept: ReadonlySet<string>;
   },
 ): { readonly rows: ReadonlyMap<string, SubchatRow>; readonly hidden: ReadonlySet<string> } {
   const parentOf = parentsWithin(keys, options);
@@ -130,7 +147,7 @@ export function subchatRows(
   const lastRoot = new Map<string, string>();
   for (const key of keys) if (!parentOf.has(key)) lastRoot.set(options.containerOf(key), key);
   const isHidden = (key: string): boolean => {
-    if (key === options.openKey) return false;
+    if (options.kept.has(key)) return false;
     for (let parent = parentOf.get(key); parent !== undefined; parent = parentOf.get(parent)) {
       if (options.collapsed.has(parent)) return true;
     }

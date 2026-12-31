@@ -1,6 +1,5 @@
 import { T, useGT } from "gt-react";
 
-import { APP_VERSION } from "~/branding";
 import { SettingsRow, SettingsSection } from "~/components/settings/settingsLayout";
 import { useSearchableSetting } from "~/components/settings/settingsSearch";
 import { Button } from "~/components/ui/button";
@@ -10,11 +9,11 @@ import {
   STARCODE_ISSUES_URL,
   STARCODE_NAME,
   STARCODE_REPOSITORY_URL,
-  STARCODE_VERSION,
   T3_CODE_NAME,
   T3_CODE_REPOSITORY_URL,
 } from "./brand";
 import { StarcodeGlyph } from "./StarcodeGlyph";
+import { StarcodeUpdateRow } from "./updates/StarcodeUpdateRow";
 
 function GitHubButton({ href, project }: { readonly href: string; readonly project: string }) {
   const gt = useGT();
@@ -41,15 +40,7 @@ export function AboutStarcodeSection() {
       title={gt`About Starcode`}
       description={gt`Starcode is an unofficial frontend for T3 Code. It is not affiliated with or endorsed by T3 Tools, Inc.`}
     >
-      <SettingsRow
-        {...setting("starcode-version")}
-        description={gt`Built on T3 Code ${{ version: APP_VERSION }}.`}
-        control={
-          <code className="text-xs font-medium text-muted-foreground">
-            {STARCODE_VERSION ?? gt`Development build`}
-          </code>
-        }
-      />
+      <StarcodeUpdateRow />
       <SettingsRow
         {...setting("starcode-source")}
         description={gt`Read the code, or report a problem with this interface.`}

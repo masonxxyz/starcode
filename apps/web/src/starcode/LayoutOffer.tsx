@@ -43,9 +43,9 @@ export function LayoutOffer() {
         title: <T>Use Starcode's layout?</T>,
         description: (
           <T>
-            It groups the sidebar by project and shows usage, context and machine load in Thread
-            details. The standard T3 Code frontend shares these settings. You can undo this in
-            Settings under Appearance.
+            It groups the sidebar by project, keeps the branch and worktree controls below the
+            composer, and shows usage, context and machine load in Thread details. The standard T3
+            Code frontend shares these settings. You can undo this in Settings under Appearance.
           </T>
         ),
         timeout: 0,
