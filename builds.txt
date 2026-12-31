@@ -1,0 +1,1 @@
+# Starcode builds, newest first: channel, version, T3 Code version, SHA-256 of the .tar.gz, SHA-256 of the .zip
