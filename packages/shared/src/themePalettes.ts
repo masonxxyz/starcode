@@ -15,6 +15,8 @@ export const RESERVED_THEME_IDS: ReadonlySet<string> = new Set([
   "t3-ocean",
   "t3-ember",
   "t3-iris",
+  // Built into the Starcode frontend only: apps/web/src/starcode/starcodeTheme.ts.
+  "starcode",
 ]);
 
 /** The mobile default id is valid in saved themes but cannot be published because web/desktop cannot resolve it. */

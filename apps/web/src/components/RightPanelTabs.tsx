@@ -1873,6 +1873,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                         render={
                           <Button
                             aria-label={gt`Add panel surface`}
+                            data-add-panel-surface=""
                             className="shrink-0"
                             size="icon-xs"
                             variant="ghost-muted"

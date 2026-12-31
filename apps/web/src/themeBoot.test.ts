@@ -16,8 +16,10 @@ import {
   THEME_FOLLOW_SYSTEM_STORAGE_KEY,
   toCanonicalThemeColor,
 } from "./themePalette";
+import { STARCODE_THEME } from "./starcode/starcodeTheme";
+import { STARCODE_THEME_STORAGE_KEY } from "./starcode/themeStorage";
 
-const THEME_STORAGE_KEY = "t3code:theme";
+const THEME_STORAGE_KEY = STARCODE_THEME_STORAGE_KEY;
 
 const bootScript = (() => {
   const match = indexHtml.match(/<script>([\s\S]*?)<\/script>/);
@@ -188,6 +190,11 @@ describe("index.html boot script", () => {
       prefersDark: true,
     },
     {
+      name: "Starcode with follow-system off and no mode shows its own dark side",
+      storage: { [THEME_STORAGE_KEY]: "starcode", [THEME_FOLLOW_SYSTEM_STORAGE_KEY]: "false" },
+      prefersDark: false,
+    },
+    {
       name: "a bare dark preference stays dark on a light OS",
       storage: { [THEME_STORAGE_KEY]: "dark" },
       prefersDark: false,
@@ -200,8 +207,16 @@ describe("index.html boot script", () => {
   });
 
   it("keeps every built-in boot splash in sync with the real palettes", () => {
-    for (const theme of [T3_CHAT_THEME, GROVE_THEME, OCEAN_THEME, EMBER_THEME, IRIS_THEME]) {
-      expect(theme.appearance).toBe("light");
+    for (const theme of [
+      STARCODE_THEME,
+      T3_CHAT_THEME,
+      GROVE_THEME,
+      OCEAN_THEME,
+      EMBER_THEME,
+      IRIS_THEME,
+    ]) {
+      // The script takes a built-in's own appearance from its id alone.
+      expect(theme.appearance).toBe(theme === STARCODE_THEME ? "dark" : "light");
       for (const mode of ["light", "dark"] as const) {
         const colors = getThemeColorsForMode(theme, mode);
         expect(colors).not.toBeNull();
