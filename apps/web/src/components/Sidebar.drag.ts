@@ -32,6 +32,9 @@ const isShelfHeader = (item: SidebarListItem | undefined) =>
   (item.marker === "working-header" ||
     item.marker === "snoozed-header" ||
     item.marker === "settled-header");
+/** Starcode: free space in the list sits above Snoozed, or Settled without it, never above Working. */
+const isPushedHeader = (item: SidebarListItem | undefined) =>
+  isShelfHeader(item) && item?.kind === "marker" && item.marker !== "working-header";
 
 const endsSection = (item: SidebarListItem) =>
   item.kind === "marker" && (item.marker === "pinned-divider" || isShelfHeader(item));
@@ -345,7 +348,7 @@ export function createSidebarSortingStrategy(input: {
           ? fallback
           : (rect?.height ?? fallback);
     });
-    const firstShelf = items.findIndex(isShelfHeader);
+    const firstShelf = items.findIndex(isPushedHeader);
     const shelfRect = rects[firstShelf];
     // Collapsed group members mount no row, so their rects are holes.
     const beforeShelf = rects.slice(0, firstShelf).findLast(Boolean);
@@ -360,7 +363,7 @@ export function createSidebarSortingStrategy(input: {
     const result = items.map(() => hidden);
     let top = rects[0].top;
     for (const [projectedIndex, item] of projected.entries()) {
-      if (isShelfHeader(item)) {
+      if (isPushedHeader(item)) {
         top += shelfSpace;
         shelfSpace = 0;
       }

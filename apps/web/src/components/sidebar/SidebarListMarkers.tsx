@@ -132,7 +132,8 @@ export function SidebarSectionHeader(props: {
     <SortableSidebarMarker
       marker={props.marker}
       data-testid={`sidebar-${props.marker}`}
-      className={cn("relative mx-0.5 mt-3 mb-0.5 h-6", props.className)}
+      // Starcode: padding, not margin, so a drag counts it. With mt-auto there is no space above.
+      className={cn("relative mx-0.5 pt-3 pb-0.5 [&.mt-auto]:pt-0", props.className)}
     >
       <CollapsibleSectionHeader
         data-sidebar-row={props.count > 0 ? `shelf:${shelf}` : undefined}
