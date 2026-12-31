@@ -1,9 +1,11 @@
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { create } from "zustand";
 
 import { randomUUID } from "../../lib/utils";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
-import { fetchChannelRelease } from "./channelFeed";
+import { desktopUpdateStateAtom } from "../../state/desktopUpdate";
+import { type StarcodeRelease, fetchChannelRelease } from "./channelFeed";
 import {
   type LocalTerminal,
   attachLocalTerminal,
@@ -19,10 +21,12 @@ import {
   isCheckDue,
   readUpdateMemory,
   readUpdateRun,
+  rememberedUpdate,
   writeUpdateMemory,
   writeUpdateRun,
 } from "./updateMemory";
 import type { StarcodeVersion } from "./version";
+import { needsNewerT3 } from "./versionMatch";
 
 export type UpdateFailure =
   /** This computer has no local server to run the command on. */
@@ -39,6 +43,8 @@ export type RunState =
   | { readonly status: "running"; readonly progress: string | null; readonly hidden: boolean }
   /** The new build is in place, and T3 Code is about to reload the window. */
   | { readonly status: "installed" }
+  /** Nothing was installed. `waiting` is the offered release when it needs a newer T3 Code. */
+  | { readonly status: "up-to-date"; readonly waiting: StarcodeRelease | null }
   | {
       readonly status: "failed";
       readonly failure: UpdateFailure;
@@ -126,7 +132,25 @@ export function dismissRun(): void {
 const fail = (failure: UpdateFailure, message: string | null = null) =>
   setState({ run: { status: "failed", failure, message } });
 
-async function follow(terminal: LocalTerminal, run: UpdateRun): Promise<void> {
+/** The command found nothing newer that fits, although the feed offers a newer version. */
+function settleUpToDate(build: StarcodeVersion): void {
+  const offered = rememberedUpdate(readUpdateMemory(), build);
+  const desktopVersion =
+    AsyncResult.getOrElse(appAtomRegistry.get(desktopUpdateStateAtom), () => null)
+      ?.currentVersion ?? null;
+  const waiting =
+    offered !== null && (desktopVersion === null || needsNewerT3(offered, desktopVersion))
+      ? offered
+      : null;
+  if (waiting !== null) changeMemory({ heldBack: { version: waiting.version, desktopVersion } });
+  setState({ run: { status: "up-to-date", waiting } });
+}
+
+async function follow(
+  terminal: LocalTerminal,
+  run: UpdateRun,
+  build: StarcodeVersion,
+): Promise<void> {
   const outcome = await followUpdate(terminal, (progress) => {
     const current = getState().run;
     if (current.status === "running" && current.progress !== progress) {
@@ -139,6 +163,7 @@ async function follow(terminal: LocalTerminal, run: UpdateRun): Promise<void> {
     return;
   }
   writeUpdateRun(null);
+  if (outcome.kind === "up-to-date") return settleUpToDate(build);
   fail(outcome.kind, outcome.kind === "failed" ? outcome.message : null);
 }
 
@@ -162,7 +187,7 @@ export async function startUpdate(build: StarcodeVersion): Promise<void> {
     writeUpdateRun(null);
     return fail("no-answer");
   }
-  await follow(terminal, run);
+  await follow(terminal, run, build);
 }
 
 // Taken out of storage when the window loads, so that each result is told once.
@@ -199,7 +224,7 @@ export async function resumeLastRun(
   const terminal = attachLocalTerminal(environmentId, run.terminalId);
   if (run.fromVersion === build.version) {
     setState({ run: STARTING });
-    await follow(terminal, run);
+    await follow(terminal, run, build);
     // T3 Code restarted and took the terminal with it. Nobody waits for that answer any more.
     const outcome = getState().run;
     if (outcome.status === "failed" && outcome.failure === "no-answer") dismissRun();

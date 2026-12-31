@@ -13,7 +13,7 @@ import "~/index.css";
 import { ToastProvider } from "~/components/ui/toast";
 import { AppAtomRegistryProvider } from "~/rpc/atomRegistry";
 import { answerRpc, installFakeEnvironment, type FakeDriver } from "../../../test/fakeEnvironment";
-import { render, stubGlobal } from "../../../test/render";
+import { act, render, stubGlobal } from "../../../test/render";
 import { STARCODE_FEED_URL } from "./channelFeed";
 import { StarcodeUpdateRow } from "./StarcodeUpdateRow";
 import { StarcodeUpdates } from "./StarcodeUpdates";
@@ -47,6 +47,14 @@ const FEED = {
     },
   },
 };
+/** Made for a T3 Code that the user does not have yet. */
+const NEWER_T3_FEED = {
+  schema: 1,
+  channels: {
+    stable: { ...FEED.channels.stable, version: "0.1.19-starcode.1", t3Version: "0.1.19" },
+  },
+};
+const UP_TO_DATE = "[starcode-start:7]\r\nstarcode: up-to-date\r\n[starcode-result:0]\r\n";
 const COMMANDS = updateCommandsFor("darwin")!;
 
 const desktopState = (currentVersion: string): DesktopUpdateState => ({
@@ -231,6 +239,53 @@ it("updates through the local server's terminal and shows each step", async () =
   await vi.waitFor(() => expect(terminal.closed).toHaveBeenCalledOnce());
 });
 
+it("says that a version waits for T3 Code, and offers it again once that changed", async () => {
+  using terminal = fakeTerminal();
+  const { window } = await desktopWindow({ feed: () => Response.json(NEWER_T3_FEED) });
+  await using _window = window;
+  await using screen = await renderUpdates();
+  const offer = page.getByText("Starcode 0.1.19-starcode.1 is available");
+  returnToWindow();
+  await expect.element(offer).toBeVisible();
+  await toast.getByRole("button", { name: "Update", exact: true }).click();
+  await vi.waitFor(() => expect(terminal.typed).toHaveLength(1));
+  terminal.print(UP_TO_DATE);
+
+  const waiting =
+    "Starcode 0.1.19-starcode.1 is made for T3 Code 0.1.19. Update T3 Code to get it.";
+  await expect
+    .element(toast.getByText("You have the newest Starcode for your T3 Code"))
+    .toBeVisible();
+  await expect.element(toast.getByText(waiting)).toBeVisible();
+  await expect.element(page.getByText(/reload/i)).not.toBeInTheDocument();
+  expect(localStorage.getItem("starcode:update-run:v1")).toBeNull();
+
+  await toast.getByRole("button", { name: "Got it" }).click();
+  await expect.element(toast).not.toBeInTheDocument();
+  await expect.element(screen.getByText(waiting, { exact: false })).toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Update", exact: true }))
+    .not.toBeInTheDocument();
+
+  await act(async () => {
+    for (const listener of desktopListeners) listener(desktopState("0.1.19"));
+  });
+  await expect.element(offer).toBeVisible();
+});
+
+it("does not blame T3 Code when the offered version fits it", async () => {
+  using terminal = fakeTerminal();
+  const { window } = await desktopWindow();
+  await using _window = window;
+  await using _screen = await renderUpdates();
+  returnToWindow();
+  await toast.getByRole("button", { name: "Update", exact: true }).click();
+  await vi.waitFor(() => expect(terminal.typed).toHaveLength(1));
+  terminal.print(UP_TO_DATE);
+  await expect.element(toast.getByText("There was nothing new to install")).toBeVisible();
+  expect(localStorage.getItem("starcode:update-run:v1")).toBeNull();
+});
+
 it("shows the command's own error and copies the command", async () => {
   using terminal = fakeTerminal();
   const { window, copied } = await desktopWindow();
@@ -261,8 +316,8 @@ it("only offers the command when this computer runs no server", async () => {
   expect(terminal.typed).toEqual([]);
 });
 
-it("says once that T3 Code is on another channel", async () => {
-  const { window } = await desktopWindow({
+it("says once that T3 Code is on another channel, and copies the command for it", async () => {
+  const { window, copied } = await desktopWindow({
     feed: () => Response.json({ schema: 1, channels: {} }),
     t3Version: "0.1.19-nightly.20261231.7085",
   });
@@ -271,6 +326,10 @@ it("says once that T3 Code is on another channel", async () => {
   returnToWindow();
   const notice = toast.getByText("Starcode and T3 Code are on different channels");
   await expect.element(notice).toBeVisible();
+  const command = "~/.starcode/bin/starcode update --channel nightly";
+  await expect.element(toast.getByText(command, { exact: false })).toBeVisible();
+  await toast.getByRole("button", { name: "Copy command" }).click();
+  expect(copied).toHaveBeenCalledWith(command);
   await toast.getByRole("button", { name: "Got it" }).click();
   await expect.element(notice).not.toBeInTheDocument();
 });
@@ -283,7 +342,7 @@ it("checks from settings, and tells only there when that fails", async () => {
   await using _window = window;
   await using screen = await renderUpdates();
   await expect
-    .element(screen.getByText("Stable channel. Not checked for updates yet."))
+    .element(screen.getByText(/Stable channel\. Not checked for updates yet\./))
     .toBeVisible();
   const check = screen.getByRole("button", { name: "Check for updates" }).last();
   await check.click();

@@ -1234,7 +1234,11 @@ const SETTINGS_SEARCH_ITEMS = [
     id: "starcode-version",
     title: msg("Starcode version"),
     to: "/settings/about",
-    searchTerms: [msg("About Starcode"), msg("unofficial custom frontend interface release")],
+    searchTerms: [
+      msg("About Starcode"),
+      msg("unofficial custom frontend interface release"),
+      msg("check for updates channel"),
+    ],
   },
   {
     id: "starcode-source",
