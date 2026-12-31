@@ -378,6 +378,12 @@ const SETTINGS_SEARCH_ITEMS = [
     targetId: "appearance",
   },
   {
+    id: "starcode-layout",
+    title: msg("Starcode layout"),
+    to: "/settings/appearance",
+    searchTerms: [msg("sidebar project folders thread details usage undo")],
+  },
+  {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
     id: "setting-appearance-contrast",
     title: msg("Contrast"),

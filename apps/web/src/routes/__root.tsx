@@ -44,6 +44,7 @@ import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoo
 import { DesktopHostRequestNotice } from "../components/cloud/HostRequests";
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
 import { MajToast } from "../components/j3/MajToast";
+import { LayoutOffer } from "../starcode/LayoutOffer";
 import { ChatGptWelcomeCoordinator } from "../components/settings/ChatGptWelcomeCoordinator";
 import { ThemeEditorHost } from "../components/settings/ThemeEditorHost";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
@@ -264,6 +265,7 @@ function RootRouteBranch() {
           {primaryEnvironmentAuthenticated ? (
             <EventRouter skipInitialBootstrapNavigation={returningFromWelcome} />
           ) : null}
+          <LayoutOffer />
           {appShell}
         </FirstRunGate>
       )}
