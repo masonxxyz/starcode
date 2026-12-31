@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The Starcode icon: a star with a code prompt cut out of it. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#2f2d66" />
+      <stop offset="1" stop-color="#121129" />
+    </linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffd75e" />
+      <stop offset="1" stop-color="#ffb938" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#sky)" />
+  <path
+    transform="translate(68.8 68.8) scale(15.6)"
+    fill="url(#star)"
+    d="M10.05 2.4A2.3 2.3 0 0 1 13.95 2.4L16.33 6.22A1.2 1.2 0 0 0 17.06 6.76L21.43 7.83A2.3 2.3 0 0 1 22.64 11.55L19.73 14.99A1.2 1.2 0 0 0 19.45 15.85L19.78 20.34A2.3 2.3 0 0 1 16.62 22.63L12.45 20.93A1.2 1.2 0 0 0 11.55 20.93L7.38 22.63A2.3 2.3 0 0 1 4.22 20.34L4.55 15.85A1.2 1.2 0 0 0 4.27 14.99L1.36 11.55A2.3 2.3 0 0 1 2.57 7.83L6.94 6.76A1.2 1.2 0 0 0 7.67 6.22ZM10.83 8.02A1.25 1.25 0 0 0 9.07 9.78L12.18 12.9L9.07 16.02A1.25 1.25 0 0 0 10.83 17.78L14.83 13.78A1.25 1.25 0 0 0 14.83 12.02Z"
+  />
+</svg>

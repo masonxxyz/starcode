@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The icon for 16 to 48 px: a larger star and a bolder prompt, so both survive. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#2f2d66" />
+      <stop offset="1" stop-color="#121129" />
+    </linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffd75e" />
+      <stop offset="1" stop-color="#ffb938" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#sky)" />
+  <path
+    transform="translate(46.0 46.0) scale(17.5)"
+    fill="url(#star)"
+    d="M10.35 1.67A2 2 0 0 1 13.65 1.67L16.66 6.08A0.8 0.8 0 0 0 17.09 6.4L22.22 7.89A2 2 0 0 1 23.24 11.04L19.97 15.26A0.8 0.8 0 0 0 19.81 15.77L19.97 21.1A2 2 0 0 1 17.29 23.05L12.27 21.25A0.8 0.8 0 0 0 11.73 21.25L6.71 23.05A2 2 0 0 1 4.03 21.1L4.19 15.77A0.8 0.8 0 0 0 4.03 15.26L0.76 11.04A2 2 0 0 1 1.78 7.89L6.91 6.4A0.8 0.8 0 0 0 7.34 6.08ZM10.87 7.33A1.65 1.65 0 0 0 8.53 9.67L11.77 12.9L8.53 16.13A1.65 1.65 0 0 0 10.87 18.47L15.27 14.07A1.65 1.65 0 0 0 15.27 11.73Z"
+  />
+</svg>
