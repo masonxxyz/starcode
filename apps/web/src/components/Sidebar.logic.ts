@@ -54,6 +54,7 @@ import { isTerminalFocused, subscribeToTerminalFocusChanges } from "../lib/termi
 import { isPreviewFocused } from "../lib/previewFocus";
 import { isModelPickerOpen, subscribeToModelPickerVisibility } from "../modelPickerVisibility";
 import { shortcutModifierStore } from "../shortcutModifierState";
+import type { InboxTitleMarker } from "../starcode/inboxDrop";
 import { selectThreadTerminalUiState, useTerminalUiStateStore } from "../terminalUiStateStore";
 import { isRightPanelOpen, selectActiveRightPanel, useRightPanelStore } from "../rightPanelStore";
 import {
@@ -214,7 +215,8 @@ export type SidebarListMarker =
   | "pinned-divider"
   | "working-header"
   | "snoozed-header"
-  | "settled-header";
+  | "settled-header"
+  | InboxTitleMarker;
 
 export function sidebarMarkerId(marker: SidebarListMarker): string {
   return `${SIDEBAR_MARKER_PREFIX}${marker}`;
@@ -227,7 +229,7 @@ export type SidebarListItem =
       readonly section: SidebarSection;
       /** The thread group this row lists under. */
       readonly group?: string;
-      /** A member of a collapsed group. It keeps its place in the order and draws no row. */
+      /** A folded row, as in a collapsed group. It keeps its place in the order and draws no row. */
       readonly hidden?: true;
     }
   | {
@@ -237,6 +239,8 @@ export type SidebarListItem =
       readonly section: SidebarSection;
       readonly group: string;
       readonly collapsed?: true;
+      /** Its Inbox section is folded, so it draws no row. */
+      readonly hidden?: true;
     }
   | { readonly kind: "marker"; readonly marker: SidebarListMarker };
 

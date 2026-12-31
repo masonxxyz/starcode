@@ -1,6 +1,7 @@
 import { useState } from "react";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 
-import { subchatRows, type SubchatListOptions } from "./subchats";
+import { keptUnderFold, subchatRows, type SubchatListOptions } from "./subchats";
 
 /** The family rows of the sidebar, and which parents are folded. Folding lasts for the session. */
 export function useSubchatRows(
@@ -8,10 +9,12 @@ export function useSubchatRows(
     /** The thread keys the sidebar shows, in order. */
     readonly keys: readonly string[];
     readonly openKey: string | null;
+    readonly threadByKey: ReadonlyMap<string, EnvironmentThreadShell>;
   },
 ) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
-  const { rows, hidden } = subchatRows(input.keys, { ...input, collapsed });
+  const kept = keptUnderFold(input.keys, input.openKey, input.threadByKey);
+  const { rows, hidden } = subchatRows(input.keys, { ...input, collapsed, kept });
   const toggle = (key: string) =>
     setCollapsed((current) => {
       const next = new Set(current);

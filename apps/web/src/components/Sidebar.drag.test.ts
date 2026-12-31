@@ -482,6 +482,79 @@ describe("sidebar drag projection", () => {
   });
 });
 
+describe("Inbox drag projection", () => {
+  const folded = (key: string): SidebarListItem => ({
+    kind: "thread",
+    key,
+    section: "active",
+    hidden: true,
+  });
+  const done = marker("inbox-termine");
+  const recent = marker("inbox-recents");
+  // A section title between rows, a folded section row, a folded subchat and a folded group.
+  const items: SidebarListItem[] = [
+    pinnedHeader,
+    thread("p", "pinned"),
+    divider,
+    marker("active-placeholder"),
+    done,
+    thread("d", "active"),
+    folded("d-child"),
+    recent,
+    { kind: "group", key: "heading", section: "active", group: "G", hidden: true },
+    { kind: "thread", key: "g1", section: "active", group: "G", hidden: true },
+    thread("r1", "active"),
+    folded("r1-child"),
+    thread("r2", "active"),
+    settledHeader,
+    marker("settled-placeholder"),
+  ];
+  const inboxOrder = items
+    .filter((item) => item.kind !== "marker" || item === done || item === recent)
+    .map(sidebarListItemId)
+    .filter((id) => id !== "p");
+
+  function offsets(over: string, active: string, order: readonly string[]) {
+    // A folded row is not mounted, so dnd-kit has no box for it.
+    const mounted = items.filter((item) => item.kind === "marker" || !item.hidden);
+    const boxes = layout(mounted, active, active);
+    const rects: typeof boxes.rects = Array(items.length);
+    for (const [index, item] of mounted.entries()) rects[items.indexOf(item)] = boxes.rects[index]!;
+    const at = (id: string) => items.findIndex((item) => sidebarListItemId(item) === id);
+    const strategy = createSidebarSortingStrategy({
+      items,
+      settledOrder: [],
+      settledExpanded: true,
+      inboxOrder: order,
+    });
+    const args = { ...boxes, rects, activeIndex: at(active), overIndex: at(over) };
+    return Object.fromEntries(
+      mounted.map((item) => {
+        const id = sidebarListItemId(item);
+        return [id, strategy({ ...args, index: at(id) })];
+      }),
+    );
+  }
+
+  it.each(["d", "r1", "r2"])("moves no row when %s is picked up", (active) => {
+    for (const [id, transform] of Object.entries(offsets(active, active, inboxOrder))) {
+      // A placeholder is empty, so the strategy may drop it.
+      if (!id.endsWith("-placeholder")) expect([id, transform]).toEqual([id, stationary]);
+    }
+  });
+
+  it("opens the gap where an unpinned thread lands, not under the pointer", () => {
+    const landing = inboxOrder.flatMap((id) => (id === "r2" ? ["p", id] : [id]));
+    for (const over of ["d", "r2"]) {
+      const rows = offsets(over, "p", landing);
+      // The pin's row closes above, and opens again right above r2, past both titles.
+      const above = [sidebarMarkerId("inbox-termine"), "d", sidebarMarkerId("inbox-recents"), "r1"];
+      expect(above.map((id) => rows[id]?.y)).toEqual([-83, -83, -83, -83]);
+      expect(rows["r2"]).toEqual(stationary);
+    }
+  });
+});
+
 describe("lifted card clearance", () => {
   const rect = (top: number, height: number) => ({
     top,

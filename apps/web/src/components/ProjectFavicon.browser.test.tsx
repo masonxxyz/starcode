@@ -56,3 +56,44 @@ it("asks for a new URL when a remote icon's URL stops loading", async () => {
     registry.dispose();
   }
 });
+
+// Starcode: the icon a person chose is the icon they see.
+it("fills only the plain folder and keeps the pencil for the scratch project", async () => {
+  const registry = AtomRegistry.make();
+  state.favicon = Atom.make<string | null>(null);
+  const project = (name: string, isScratch?: true): ProjectFaviconProject => ({
+    environmentId: EnvironmentId.make("test"),
+    workspaceRoot: "/project",
+    title: "Project",
+    faviconPath: null,
+    projectIcon: { kind: "lucide", name, color: "blue" },
+    ...(isScratch ? { isScratch } : {}),
+  });
+  const cases = {
+    folder: project("folder"),
+    "folder-git-2": project("folder-git-2"),
+    chat: project("message-square-dashed"),
+    scratch: project("message-square-dashed", true),
+  };
+  try {
+    await using screen = await render(
+      <RegistryContext value={registry}>
+        {Object.entries(cases).map(([id, value]) => (
+          <span key={id} data-case={id}>
+            <ProjectFavicon project={value} />
+          </span>
+        ))}
+      </RegistryContext>,
+    );
+    const drawn = (id: string) => screen.container.querySelector(`[data-case="${id}"]`)!;
+    await expect.poll(() => drawn("folder").querySelector("svg")).not.toBeNull();
+    await expect.poll(() => drawn("folder-git-2").querySelector("svg.lucide")).not.toBeNull();
+    await expect.poll(() => drawn("chat").querySelector("svg.lucide")).not.toBeNull();
+    expect(drawn("folder").innerHTML).not.toBe(drawn("folder-git-2").innerHTML);
+    // The pencil is drawn at once, without the wrapper of a chosen icon.
+    expect(drawn("scratch").querySelector(":scope > svg")).not.toBeNull();
+    expect(drawn("chat").querySelector(":scope > svg")).toBeNull();
+  } finally {
+    registry.dispose();
+  }
+});

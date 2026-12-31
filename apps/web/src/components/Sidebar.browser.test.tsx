@@ -40,6 +40,7 @@ import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { I18nProvider } from "../i18n/I18nProvider";
 import {
   readEnvironmentServerConfigLoaded,
+  readEnvironmentThreadGroupsEnabled,
   readThreadShell,
   useProjects,
   useQuietThreadShells,
@@ -47,7 +48,12 @@ import {
   useServerConfigs,
 } from "../state/entities";
 import { projectFaviconUrlAtom } from "../state/assets";
-import { useEnvironmentIdentities } from "../state/environments";
+import { useConnectedEnvironmentIds, useEnvironmentIdentities } from "../state/environments";
+import {
+  readEnvironmentScope,
+  useEnvironmentScope,
+  useEnvironmentsWithScope,
+} from "../state/session";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -1989,5 +1995,240 @@ describe("Starcode subchats", () => {
     await userEvent.click(screen.getByRole("button", { name: "Subchats of Thread parent" }));
     expect(rows().map(({ id }) => id)).not.toContain("child");
     expect(rows().map(({ id }) => id)).toEqual(expect.arrayContaining(["open", "parent"]));
+  });
+});
+
+describe("Starcode inbox drag", () => {
+  const GROUP = { id: "G", name: "Group" };
+  const keyOf = (id: string) =>
+    scopedThreadKey(scopeThreadRef(EnvironmentId.make("local"), ThreadId.make(id)));
+
+  /** `shelves` adds a row to Working, Snoozed and Settled each; `group` holds "three" and "four". */
+  async function renderInbox({ shelves = false, group = false } = {}) {
+    const stack = new DisposableStack();
+    const style = document.createElement("style");
+    // No transitions, so a row is measured where it goes.
+    style.textContent = `${appCss} * { transition: none !important; }`;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      sidebarWorkingShelfEnabled: shelves,
+    });
+    if (shelves) {
+      for (const key of ["t3code:sidebar:settled-expanded", "t3code:sidebar:snoozed-expanded"]) {
+        localStorage.setItem(key, "true");
+        stack.defer(() => localStorage.removeItem(key));
+      }
+    }
+    // "Needs you" is folded.
+    localStorage.setItem("j3.sidebar.sectionsRepliees", JSON.stringify(["toi"]));
+    stack.defer(() => localStorage.removeItem("j3.sidebar.sectionsRepliees"));
+    const home = project("home");
+    const { environmentId } = home;
+    const thread = (id: string, extra: object) => ({
+      ...makeThreadFixture({
+        environmentId,
+        id: ThreadId.make(id),
+        projectId: home.id,
+        title: `Thread ${id}`,
+      }),
+      runtime: null,
+      ...extra,
+    });
+    const command = vi.fn().mockResolvedValue(AsyncResult.success(undefined));
+    const environments = new Set([environmentId]);
+    vi.mocked(useProjects).mockReturnValue([home]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([
+      thread("pin", { pinnedAt: "2026-01-02T00:00:00.000Z", pinnedOrderKey: "m" }),
+      thread("ask-1", { hasPendingApprovals: true, activeOrderKey: "b" }),
+      thread("ask-2", { hasPendingApprovals: true, activeOrderKey: "d" }),
+      thread("one", { activeOrderKey: "a" }),
+      thread("two", { activeOrderKey: "c" }),
+      thread("three", { activeOrderKey: "e", ...(group ? { group: GROUP } : {}) }),
+      thread("four", { activeOrderKey: "g", ...(group ? { group: GROUP } : {}) }),
+      ...(shelves
+        ? [
+            thread("run", {
+              runtime: {
+                status: "running",
+                activeRunId: RunId.make("run-active"),
+                providerInstanceId: ProviderInstanceId.make("codex"),
+                providerName: "codex",
+                lastError: null,
+                updatedAt: "2026-06-20T00:05:00.000Z",
+              },
+            }),
+            thread("asleep", {
+              snoozedAt: "2026-01-02T00:00:00.000Z",
+              snoozedUntil: "2999-01-02T00:00:00.000Z",
+            }),
+            thread("old", {
+              settledOverride: "settled",
+              settledAt: "2026-01-02T00:00:00.000Z",
+            }),
+          ]
+        : []),
+    ]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useServerConfigEnvironmentIds).mockReturnValue(environments);
+    vi.mocked(readEnvironmentServerConfigLoaded).mockReturnValue(true);
+    vi.mocked(readEnvironmentThreadGroupsEnabled).mockReturnValue(group);
+    vi.mocked(useConnectedEnvironmentIds).mockReturnValue([environmentId]);
+    vi.mocked(useEnvironmentsWithScope).mockReturnValue(environments);
+    vi.mocked(readEnvironmentScope).mockReturnValue(true);
+    vi.mocked(useEnvironmentScope).mockReturnValue(true);
+    vi.mocked(useOrchestrationCommand).mockReturnValue(command);
+    stack.defer(() => {
+      vi.mocked(useConnectedEnvironmentIds).mockReset();
+      vi.mocked(useEnvironmentsWithScope).mockReset();
+      vi.mocked(readEnvironmentScope).mockReset();
+      vi.mocked(useEnvironmentScope).mockReset();
+      vi.mocked(useOrchestrationCommand).mockReset();
+      vi.mocked(useServerConfigEnvironmentIds).mockReset();
+      vi.mocked(readEnvironmentServerConfigLoaded).mockReset();
+      vi.mocked(readEnvironmentThreadGroupsEnabled).mockReset();
+    });
+    const screen = await render(
+      <SidebarProvider>
+        <div className="flex h-dvh w-64 min-w-0 flex-col overflow-hidden">
+          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+        </div>
+      </SidebarProvider>,
+      { router: "/" },
+    );
+    stack.defer(() => void screen.unmount());
+    const row = (id: string) =>
+      screen.container.querySelector<HTMLElement>(`[data-sidebar-row="${keyOf(id)}"]`);
+    await expect.poll(() => row("four")).not.toBeNull();
+    const top = (id: string) => Math.round(row(id)!.getBoundingClientRect().top);
+    /** Every listed row and title with its place on the screen, without the dragged "two". */
+    const places = () =>
+      [...screen.container.querySelectorAll<HTMLElement>("[data-sidebar-row]")]
+        .filter((element) => element.dataset.sidebarRow !== keyOf("two"))
+        .map(
+          (element) =>
+            `${element.dataset.sidebarRow} ${Math.round(element.getBoundingClientRect().top)}`,
+        );
+    const box = row("two")!.getBoundingClientRect();
+    const middle = box.top + box.height / 2;
+    const pointer = (type: "pointerdown" | "pointermove" | "pointerup", y: number) =>
+      act(() => {
+        (type === "pointerdown" ? row("two")! : document).dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            isPrimary: true,
+            pointerId: 1,
+            button: type === "pointermove" ? -1 : 0,
+            buttons: type === "pointerup" ? 0 : 1,
+            clientX: box.left + 60,
+            clientY: y,
+          }),
+        );
+      });
+    return { stack, row, top, places, middle, pointer, command };
+  }
+
+  it("moves no row at pickup and writes nothing when a row is dropped among the others", async () => {
+    const { stack, row, top, places, middle, pointer, command } = await renderInbox();
+    using _stack = stack;
+    expect(row("ask-1")).toBeNull();
+    // T3 shows two drop labels around Pinned during a drag, so what lies above them shifts.
+    const inbox = () => places().filter((place) => !/epingles|pin /.test(place));
+    const all = places();
+    const before = inbox();
+    expect(before).toHaveLength(5);
+    const start = top("two");
+
+    await pointer("pointerdown", middle);
+    await pointer("pointermove", middle + 8);
+    // The row follows the pointer, so the drag is live.
+    await expect.poll(() => top("two")).toBeGreaterThan(start + 4);
+    expect(inbox()).toEqual(before);
+
+    const end = row("four")!.getBoundingClientRect().bottom - 2;
+    await pointer("pointermove", end);
+    await expect.poll(() => top("two")).toBeGreaterThan(top("three"));
+    expect(inbox()).toEqual(before);
+    await pointer("pointerup", end);
+    await expect.poll(() => top("two")).toBe(start);
+    await expect.poll(places).toEqual(all);
+    expect(command).not.toHaveBeenCalled();
+  });
+
+  it("moves no title or row of the shelves below at pickup", async () => {
+    const { stack, row, top, places, middle, pointer } = await renderInbox({ shelves: true });
+    using _stack = stack;
+    const list = () => places().filter((place) => !/epingles|pin /.test(place));
+    const before = list();
+    for (const id of ["run", "asleep", "old"]) expect(row(id)).not.toBeNull();
+    // The list is shorter than the sidebar, so free space sits above Snoozed.
+    expect(top("asleep") - top("run")).toBeGreaterThan(100);
+    const start = top("two");
+    await pointer("pointerdown", middle);
+    await pointer("pointermove", middle + 8);
+    await expect.poll(() => top("two")).toBeGreaterThan(start + 4);
+    expect(list()).toEqual(before);
+    await pointer("pointerup", middle + 8);
+  });
+
+  it("still pins a row dropped on Pinned", async () => {
+    const { stack, row, top, middle, pointer, command } = await renderInbox();
+    using _stack = stack;
+    const start = top("two");
+    await pointer("pointerdown", middle);
+    await pointer("pointermove", middle - 8);
+    await expect.poll(() => top("two")).toBeLessThan(start - 4);
+    const pinned = row("pin")!.getBoundingClientRect();
+    await pointer("pointermove", pinned.top + pinned.height / 2);
+    await expect.poll(() => top("two")).toBeLessThan(top("one"));
+    await pointer("pointerup", pinned.top + pinned.height / 2);
+    await expect
+      .poll(() => command.mock.calls)
+      .toContainEqual([
+        { environmentId: "local", input: expect.objectContaining({ threadId: "two" }) },
+      ]);
+  });
+
+  it("settles a row dropped on Settled, and writes to no other thread", async () => {
+    const { stack, row, top, middle, pointer, command } = await renderInbox({ shelves: true });
+    using _stack = stack;
+    const start = top("two");
+    await pointer("pointerdown", middle);
+    await pointer("pointermove", middle + 8);
+    await expect.poll(() => top("two")).toBeGreaterThan(start + 4);
+    const settled = row("old")!.getBoundingClientRect();
+    await pointer("pointermove", settled.top + settled.height / 2);
+    await expect.poll(() => top("two")).toBeGreaterThan(top("asleep"));
+    await pointer("pointerup", settled.top + settled.height / 2);
+    await expect.poll(() => command.mock.calls.length).toBe(1);
+    expect(command.mock.calls[0]![0].input).toMatchObject({ threadId: "two" });
+    // It stays among the settled threads while the server answers.
+    await expect.poll(() => top("two")).toBeGreaterThan(top("asleep"));
+  });
+
+  it("joins the thread group a row is dropped in, and writes no order", async () => {
+    const { stack, row, top, middle, pointer, command } = await renderInbox({ group: true });
+    using _stack = stack;
+    const start = top("two");
+    expect(top("four")).toBeLessThan(start);
+    await pointer("pointerdown", middle);
+    await pointer("pointermove", middle - 8);
+    await expect.poll(() => top("two")).toBeLessThan(start - 4);
+    const last = Math.max(top("three"), top("four"));
+    const member = top("three") === last ? "three" : "four";
+    const box = row(member)!.getBoundingClientRect();
+    await pointer("pointermove", box.top + box.height / 2);
+    await expect.poll(() => top("two")).toBeLessThan(start - 20);
+    await pointer("pointerup", box.top + box.height / 2);
+    await expect.poll(() => command.mock.calls.length).toBe(1);
+    expect(command.mock.calls[0]![0].input).toEqual({
+      threadId: "two",
+      group: GROUP,
+      expectedGroup: null,
+    });
   });
 });

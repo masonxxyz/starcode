@@ -787,7 +787,8 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
                 key={sample.thread.id}
                 preview
                 thread={sample.thread}
-                variant="card"
+                // Starcode: folder and thread group rows follow this layout; there are no cards.
+                variant="folder-multiline"
                 layout={layout}
                 variantAction="settle"
                 settlementSupported
