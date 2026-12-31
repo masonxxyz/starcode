@@ -3572,7 +3572,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (!(isMacPlatform(navigator.platform) ? event.metaKey && !event.ctrlKey : event.ctrlKey))
       return;
     if (event.repeat || routeThreadRef === null) return;
-    if (event.target instanceof Element && event.target.closest(".xterm")) return;
+    if (event.target instanceof Element) {
+      if (event.target.closest(".xterm")) return;
+      // In a field with text the same keys delete text.
+      const field = event.target.closest("input, textarea, [contenteditable]");
+      const text = field && "value" in field ? field.value : field?.textContent;
+      if (text) return;
+    }
     const thread = readThreadShell(routeThreadRef);
     if (!thread) return;
     event.preventDefault();

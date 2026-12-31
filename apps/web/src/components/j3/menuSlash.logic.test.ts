@@ -7,11 +7,20 @@ import {
   nextComposerMenuIndex,
   resolveComposerMenuActiveItemId,
 } from "../chat/composerMenuHighlight";
-import { type GroupeSlash, noterSkill, rangerMenuSlash, USAGE_DE_DEPART } from "./menuSlash.logic";
+import { type GroupeSlash, noterSkill, rangerMenuSlash, type UsageSkills } from "./menuSlash.logic";
 
 const provider = ProviderDriverKind.make("claudeAgent");
 const MAINTENANT = Date.UTC(2026, 11, 25);
 const JOUR = 24 * 3600 * 1000;
+
+const DEPART = Date.UTC(2026, 11, 24);
+/** Someone who has used these skills before, most used first. */
+const USAGE: UsageSkills = Object.fromEntries(
+  ["j-ship", "j-resume", "j-subagent", "j-review", "j-commit"].map((nom, rang) => [
+    nom,
+    { fois: 5 - rang, dernier: DEPART },
+  ]),
+);
 
 const skill = (name: string): ComposerCommandItem => ({
   id: `skill:${name}`,
@@ -37,7 +46,7 @@ const ITEMS = [commande("goal"), commande("compact"), ...[...SKILLS, "j-subagent
 
 describe("rangerMenuSlash", () => {
   it("montre les skills les plus utilisés, puis les commandes courantes", () => {
-    expect(labels(rangerMenuSlash(mSource, ITEMS, USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
+    expect(labels(rangerMenuSlash(mSource, ITEMS, USAGE, null, MAINTENANT))).toEqual([
       "/j-ship",
       "/j-resume",
       "/j-subagent",
@@ -48,22 +57,33 @@ describe("rangerMenuSlash", () => {
     ]);
   });
 
+  it("lists skills in their own order before any was used", () => {
+    expect(labels(rangerMenuSlash(mSource, ITEMS, {}, null, MAINTENANT)).slice(0, 4)).toEqual([
+      "/j-apex",
+      "/j-commit",
+      "/j-resume",
+      "/j-review",
+    ]);
+  });
+
   it("range tous les skills, ceux des plug-ins en dernier", () => {
-    const tous = labels(rangerMenuSlash(mSource, ITEMS, USAGE_DE_DEPART, "skills", MAINTENANT));
+    const tous = labels(rangerMenuSlash(mSource, ITEMS, USAGE, "skills", MAINTENANT));
     expect(tous[0]).toBe("All skills");
     expect(tous).toHaveLength(8);
     expect(tous.slice(-2)).toEqual(["/j-apex", "/anthropic-skills:docx"]);
   });
 
   it("ouvre toutes les commandes sans les skills", () => {
-    expect(
-      labels(rangerMenuSlash(mSource, ITEMS, USAGE_DE_DEPART, "commandes", MAINTENANT)),
-    ).toEqual(["All commands", "/goal", "/compact"]);
+    expect(labels(rangerMenuSlash(mSource, ITEMS, USAGE, "commandes", MAINTENANT))).toEqual([
+      "All commands",
+      "/goal",
+      "/compact",
+    ]);
   });
 
   it("reconnaît les skills annoncés comme des commandes avant la lecture du dossier", () => {
     const items = ["goal", "j-ship", "j-resume"].map(commande);
-    expect(labels(rangerMenuSlash(mSource, items, USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
+    expect(labels(rangerMenuSlash(mSource, items, USAGE, null, MAINTENANT))).toEqual([
       "/j-ship",
       "/j-resume",
       "All commands",
@@ -71,7 +91,7 @@ describe("rangerMenuSlash", () => {
   });
 
   it("fait passer un skill souvent choisi devant un ancien favori", () => {
-    let usage = USAGE_DE_DEPART;
+    let usage = USAGE;
     const plusTard = MAINTENANT + 30 * JOUR;
     for (let i = 0; i < 2; i++) usage = noterSkill(usage, "j-apex", plusTard);
     expect(labels(rangerMenuSlash(mSource, ITEMS, usage, null, plusTard))[0]).toBe("/j-apex");
@@ -79,20 +99,20 @@ describe("rangerMenuSlash", () => {
 
   it("ne montre qu'une fois une commande que J3 et Claude ont tous les deux", () => {
     const items = [commande("model"), commande("model"), commande("goal")];
-    expect(labels(rangerMenuSlash(mSource, items, USAGE_DE_DEPART, null, MAINTENANT))).toEqual([
+    expect(labels(rangerMenuSlash(mSource, items, USAGE, null, MAINTENANT))).toEqual([
       "/model",
       "All commands",
     ]);
   });
 
   it("n'ajoute aucune entrée quand rien n'est caché", () => {
-    expect(
-      labels(rangerMenuSlash(mSource, [skill("j-ship")], USAGE_DE_DEPART, null, MAINTENANT)),
-    ).toEqual(["/j-ship"]);
+    expect(labels(rangerMenuSlash(mSource, [skill("j-ship")], USAGE, null, MAINTENANT))).toEqual([
+      "/j-ship",
+    ]);
   });
 
   const chercher = (items: ComposerCommandItem[], recherche: string) =>
-    rangerMenuSlash(mSource, items, USAGE_DE_DEPART, null, MAINTENANT, recherche);
+    rangerMenuSlash(mSource, items, USAGE, null, MAINTENANT, recherche);
 
   it("garde la séparation pendant la frappe, quatre lignes au plus de chaque côté", () => {
     const items = [

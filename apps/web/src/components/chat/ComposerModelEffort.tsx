@@ -673,9 +673,8 @@ function SpeedControl(props: { traits: TraitsSelectionInput }) {
 function UltracodeControl(props: { traits: TraitsSelectionInput }) {
   const traits = useTraitsSelection(props.traits);
   const { ultracodeToggle } = splitSpeed(traits.selectDescriptors, traits.booleanDescriptors);
-  const on = ultracodeToggle?.currentValue === true;
-  // Masqué, sauf s'il est déjà actif sur le fil : il faut pouvoir l'éteindre.
-  if (traits.modelIsUnavailable || !ultracodeToggle || !on) return null;
+  if (traits.modelIsUnavailable || !ultracodeToggle) return null;
+  const on = ultracodeToggle.currentValue === true;
   return (
     <div className="flex rounded-lg bg-input/40 p-0.5">
       <button

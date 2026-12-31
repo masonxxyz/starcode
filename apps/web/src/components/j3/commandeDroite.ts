@@ -1,7 +1,5 @@
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 
-export const LIBELLE_COMMANDE_DROITE = "⌘ droite";
-
 export const commandeDroiteDisponible = () => isMacPlatform(navigator.platform);
 
 export const estCommandeDroiteSeule = (event: KeyboardEvent) =>
