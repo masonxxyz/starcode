@@ -207,12 +207,9 @@ function useNotice(build: StarcodeVersion): Notice | null {
       onClose: acknowledgeUpdated,
     };
   }
-  if (update !== null) {
-    if (
-      isPostponed(memory, update.version, now) ||
-      isHeldBack(memory, update.version, desktopVersion)
-    )
-      return null;
+  // A version that waits for T3 Code can wait for weeks, so it does not hide a mismatch.
+  if (update !== null && !isHeldBack(memory, update.version, desktopVersion)) {
+    if (isPostponed(memory, update.version, now)) return null;
     const { notesUrl, t3Version, version } = update;
     const later = () => postponeUpdate(version);
     return {

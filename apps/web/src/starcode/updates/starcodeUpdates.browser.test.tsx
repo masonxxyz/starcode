@@ -273,6 +273,24 @@ it("says that a version waits for T3 Code, and offers it again once that changed
   await expect.element(offer).toBeVisible();
 });
 
+it("still tells about the channel when a version waits for T3 Code", async () => {
+  using terminal = fakeTerminal();
+  const { window } = await desktopWindow({
+    feed: () => Response.json(NEWER_T3_FEED),
+    t3Version: "0.1.19-nightly.20261231.7085",
+  });
+  await using _window = window;
+  await using _screen = await renderUpdates();
+  returnToWindow();
+  await toast.getByRole("button", { name: "Update", exact: true }).click();
+  await vi.waitFor(() => expect(terminal.typed).toHaveLength(1));
+  terminal.print(UP_TO_DATE);
+  await toast.getByRole("button", { name: "Got it" }).click();
+  await expect
+    .element(toast.getByText("Starcode and T3 Code are on different channels"))
+    .toBeVisible();
+});
+
 it("does not blame T3 Code when the offered version fits it", async () => {
   using terminal = fakeTerminal();
   const { window } = await desktopWindow();
