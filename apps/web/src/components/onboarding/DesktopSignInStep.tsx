@@ -12,6 +12,7 @@ import { isElectron } from "../../env";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useClientSettings, useClientSettingsHydrationStatus } from "../../hooks/useSettings";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
+import { WelcomeBrand } from "../../starcode/WelcomeBrand";
 import { usePrimaryManagedPolicy } from "../../state/managedPolicy";
 import { resolveClerkSignInProps } from "../clerk/authRedirect";
 import { GitHubIcon, GoogleIcon } from "../Icons";
@@ -268,11 +269,15 @@ function SignInPage({
         {/* Short windows tighten spacing so Skip stays in view at the minimum window size. */}
         <div className="flex min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both px-5 pt-3 pb-10 [@media(max-height:30rem)]:pt-1 [@media(max-height:30rem)]:pb-3">
           <div className="m-auto w-full max-w-98">
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+            <WelcomeBrand />
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground [@media(max-height:30rem)]:sr-only">
               <T>Welcome to Starcode</T>
             </h1>
             <p className="mt-2.5 text-sm text-muted-foreground [@media(max-height:30rem)]:mt-1.5">
-              <T>Sign in below for the best experience</T>
+              <T>
+                Sign in to T3 Connect, T3 Code's own service, to reach your other machines. This is
+                optional.
+              </T>
             </p>
             <div
               className="mt-6 grid gap-2 [@media(max-height:30rem)]:mt-3 [@media(max-height:30rem)]:gap-1.5"

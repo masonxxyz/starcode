@@ -31,7 +31,7 @@ import {
 } from "@t3tools/client-runtime/state/project-grouping";
 import { useComposerDraftStore, DraftId } from "../../composerDraftStore";
 import { type EnvironmentPresentation, useEnvironmentProviders } from "../../state/environments";
-import { currentClientMetadata } from "../../connection/platform";
+import { triageClientMetadata } from "../../starcode/triageClient";
 import { readProject, readProjects, subscribeProjects, useProjects } from "../../state/entities";
 import { useLinkedEnvironments } from "../../state/peerLinks";
 import { serverEnvironment } from "../../state/server";
@@ -649,7 +649,7 @@ export function useDraftEnvironmentRouting(input: DraftEnvironmentRoutingInput) 
     const prepareTriagePrompt = async () => {
       const prepared = await prepareTriage({
         environmentId: target.environmentId,
-        input: { client: currentClientMetadata() },
+        input: { client: triageClientMetadata() },
       });
       if (prepared._tag === "Success") return prepared.value.prompt;
       if (!isAtomCommandInterrupted(prepared)) {
