@@ -606,7 +606,13 @@ function useSectionsInbox(
       ),
     };
     const status = resolveThreadListRowStatus(lu);
-    if (attendUneReponse(thread) || status === "failed" || status === "request") return "toi";
+    if (
+      attendUneReponse(thread) ||
+      status === "failed" ||
+      status === "request" ||
+      status === "action"
+    )
+      return "toi";
     return hasUnseenCompletion(lu) ? "termine" : "recents";
   };
   // Reading a finished thread keeps it in place until another one opens.
@@ -4690,7 +4696,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <SidebarDragBoundary
                               key="pinned-header"
                               marker="pinned-header"
-                              label={gt({ context: "sidebar section" })`Pinned`}
+                              // The section title above already says it.
+                              label={
+                                pinnedThreads.length > 0
+                                  ? ""
+                                  : gt({ context: "sidebar section" })`Pinned`
+                              }
                               visible={from !== null}
                               isDropTarget={dragTargetSection === "pinned"}
                             />,

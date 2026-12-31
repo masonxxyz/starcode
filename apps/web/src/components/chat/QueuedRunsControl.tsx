@@ -21,7 +21,6 @@ import { composerFileLinksToPlainText } from "@t3tools/shared/composerInlineToke
 import type { EnvironmentId, MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ChatAttachment as ContractChatAttachment } from "@t3tools/contracts/chatAttachment";
 import type { KeybindingShortcut } from "@t3tools/contracts/keybindings";
-import type { ServerProviderSkill } from "@t3tools/contracts/server";
 import { parseGoalCommand } from "@t3tools/contracts/orchestrationV2";
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
 import { Link } from "@tanstack/react-router";
@@ -44,7 +43,6 @@ import { useAssetUrls } from "../../assets/assetUrls";
 import { threadEnvironment } from "../../state/threads";
 import { useQuietThreadProjection } from "../../state/entities";
 import { useThreadTitle } from "../../state/threadTitles";
-import { citeUnSkill } from "../j3/skillEnAttente";
 import { messageSenderReference, threadReferenceRef } from "@t3tools/client-runtime/thread-origin";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { isImageAttachment, type ChatImageAttachment, type ChatMessage } from "../../types";
@@ -100,7 +98,6 @@ export function QueuedRunsControl({
 }: {
   readonly ref?: Ref<QueuedRunsControlHandle>;
   readonly canOperateThread: boolean;
-  readonly skills: ReadonlyArray<Pick<ServerProviderSkill, "name">>;
   readonly steerShortcut?: KeybindingShortcut | null;
   readonly editShortcutLabel?: string | null;
   readonly environmentId: EnvironmentId;
@@ -143,10 +140,7 @@ export function QueuedRunsControl({
     queuedImageAttachmentResources,
   );
   const workflow = projection ? deriveThreadQueueWorkflowState(projection, messages) : null;
-  const queued = (workflow?.queuedRuns ?? []).map((entry) => {
-    const waitsForSkill = citeUnSkill(entry.message?.text ?? entry.text, props.skills);
-    return { ...entry, waitsForSkill, startsOwnTurn: entry.startsOwnTurn || waitsForSkill };
-  });
+  const queued = workflow?.queuedRuns ?? [];
   const activeRun = workflow?.activeRun ?? null;
   const canSendRun = (startsOwnTurn: boolean, stopBlocksPromotion = false) =>
     !props.workspaceMissing &&
@@ -170,7 +164,6 @@ export function QueuedRunsControl({
       runId: run.id,
       messageId: run.userMessageId,
       startsOwnTurn: queued[serverIndex]!.startsOwnTurn,
-      waitsForSkill: queued[serverIndex]!.waitsForSkill,
       stopBlocksPromotion: queued[serverIndex]!.stopBlocksPromotion,
       serverIndex,
       text,
@@ -193,7 +186,6 @@ export function QueuedRunsControl({
       runId: null,
       messageId: null,
       startsOwnTurn: false,
-      waitsForSkill: false,
       stopBlocksPromotion: false,
       serverIndex: null,
       text: message.text,
@@ -423,10 +415,6 @@ export function QueuedRunsControl({
                       </Button>
                     </SharedTooltipTrigger>
                   </>
-                ) : item.waitsForSkill && activeRun !== null && !isEditing ? (
-                  <span className="px-1">
-                    <T>Sends when this turn ends</T>
-                  </span>
                 ) : null}
                 {item.pending ? (
                   <span className="flex items-center gap-1 px-1">
