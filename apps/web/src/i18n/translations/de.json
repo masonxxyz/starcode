@@ -13490,7 +13490,6 @@
   "e74365d6a749236e": "schlichte seitenleiste ordner zeilen mehrzeilig branch pull request details",
   "6b05de864615b8af": "Führe Workflows aus dem workflows-Ordner dieses Servers über die Befehlspalette aus.",
   "5614b3a1b5f5225f": "Lösche veraltete Tool-Aufrufe aus alten Threads dauerhaft.",
-  "55be8820dd368b5b": "Wieder ausblenden",
   "522bf49a1beaa703": [{ "i": 1, "v": "v" }, " ", { "t": "Plural", "i": 2, "d": { "b": { "one": "weiterer", "other": "weitere" }, "t": "p" } }, ". Tippe weiter, um die Liste einzugrenzen."],
   "e3e4e4e98806b070": "Gib einen Wert ein.",
   "00c12f8344d62e35": "Verwaltet",

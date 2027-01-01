@@ -12708,7 +12708,6 @@
   "e74365d6a749236e": "boring sidebar folder rows multiline branch pull request details",
   "6b05de864615b8af": "Run workflows from this server's workflows folder via the command palette.",
   "5614b3a1b5f5225f": "Permanently delete outdated tool calls from old threads.",
-  "55be8820dd368b5b": "Hide again",
   "522bf49a1beaa703": [{ "i": 1, "v": "v" }, " ", { "t": "Plural", "i": 2, "d": { "b": { "one": "more", "other": "more" }, "t": "p" } }, ". Keep typing to narrow the list."],
   "e3e4e4e98806b070": "Enter a value.",
   "00c12f8344d62e35": "Managed",
