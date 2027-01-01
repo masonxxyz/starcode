@@ -508,7 +508,7 @@ function DraftHeroProjectPicker({
             if (group && canPinProjectGroup(group) && isProjectPinShortcut(event, keybindings)) {
               event.preventDefault();
               event.stopPropagation();
-              toggleProjectGroupPin(group);
+              if (!event.repeat) toggleProjectGroupPin(group);
             }
           }}
         />
